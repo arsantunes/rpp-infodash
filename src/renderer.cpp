@@ -188,7 +188,7 @@ uint16_t drawMultiLnString(int16_t x, int16_t y, const String &text,
  */
 void drawCurrentConditions(const owm_current_t &current,
                            const owm_daily_t &today,
-                           float inTemp, float inHumidity)
+                           SensorData &sensorData)
 {
   String dataStr, unitStr;
   // current weather icon
@@ -273,12 +273,16 @@ void drawCurrentConditions(const owm_current_t &current,
 
   // air quality index
   setFont(&FONT_12pt8b);
-  dataStr = "0";
+  dataStr = String(static_cast<int>(std::round(sensorData.massConcentrationPm2p5))) 
+      + "-" + String(static_cast<int>(std::round(sensorData.massConcentrationPm10p0)));
   drawString(48, 204 + 17 / 2 + (48 + 8) * 3 + 48 / 2, dataStr, LEFT);
+  setFont(&FONT_8pt8b);
+  drawString(getDisplay().getCursorX(), 204 + 17 / 2 + (48 + 8) * 3 + 48 / 2,
+             " " + sensorData.pmDescription, LEFT);
 
   //Indoor temperature
   setFont(&FONT_12pt8b);
-  dataStr = "0";
+  dataStr = String(static_cast<int>(std::round(C_TO_F(sensorData.ambientTemperature))));
   drawString(48, 204 + 17 / 2 + (48 + 8) * 4 + 48 / 2, dataStr, LEFT);
   setFont(&FONT_8pt8b);
   drawString(getDisplay().getCursorX(), 204 + 17 / 2 + (48 + 8) * 4 + 48 / 2,
@@ -309,12 +313,15 @@ void drawCurrentConditions(const owm_current_t &current,
 
   // voc
   setFont(&FONT_12pt8b);
-  dataStr = "0";
+  dataStr = String(static_cast<int>(sensorData.vocIndex));
   drawString(170 + 48, 204 + 17 / 2 + (48 + 8) * 3 + 48 / 2, dataStr, LEFT);
+  setFont(&FONT_8pt8b);
+  drawString(getDisplay().getCursorX(), 204 + 17 / 2 + (48 + 8) * 3 + 48 / 2,
+             " " + sensorData.vocIndexDescription, LEFT);
 
   // indoor humidity
   setFont(&FONT_12pt8b);
-  dataStr = "--";
+  dataStr = String(sensorData.ambientHumidity);
   drawString(170 + 48, 204 + 17 / 2 + (48 + 8) * 4 + 48 / 2, dataStr, LEFT);
   setFont(&FONT_8pt8b);
   drawString(getDisplay().getCursorX(), 204 + 17 / 2 + (48 + 8) * 4 + 48 / 2,

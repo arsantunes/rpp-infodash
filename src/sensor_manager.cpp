@@ -1,0 +1,97 @@
+/* Sensor manager for rpp-infodash.
+ *
+ * Original work:
+ * Copyright (C) 2024-2025 Arthur Antunes
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#include "sensor_manager.h"
+#include <SensirionI2CSen5x.h>
+#include <Wire.h>
+
+SensorManager::SensorManager() {}
+
+void SensorManager::initSensor()
+{
+    Wire.begin();
+    sen5x.begin(Wire);
+    sen5x.deviceReset();
+    float tempOffset = 0.0;
+    sen5x.setTemperatureOffsetSimple(tempOffset);
+    sen5x.startMeasurement();
+}
+
+uint16_t SensorManager::readMeasuredValues(SensorData &data)
+{
+    bool dataReady = false;
+    uint32_t timeout = millis() + 5000;
+    uint16_t error;
+
+    sen5x.startMeasurement();
+    while (!dataReady && (millis() < timeout))
+    {
+        error = sen5x.readDataReady(dataReady);
+        delay(100);
+    }
+
+    error = sen5x.readMeasuredValues(data.massConcentrationPm1p0, data.massConcentrationPm2p5,
+                                     data.massConcentrationPm4p0, data.massConcentrationPm10p0,
+                                     data.ambientHumidity, data.ambientTemperature, data.vocIndex, data.noxIndex);
+    data.vocIndexDescription = getVocIndexDescription(data.vocIndex);
+    data.pmDescription = getPmDescription(data.massConcentrationPm2p5);
+    
+    return error;
+}
+
+void SensorManager::stopMeasurement()
+{
+    sen5x.stopMeasurement();
+}
+
+String SensorManager::getVocIndexDescription(float vocIndex)
+{
+    if (vocIndex < 100)
+    {
+        return "Good";
+    }
+    else if (vocIndex < 200)
+    {
+        return "Poor";
+    }
+    else if (vocIndex < 400)
+    {
+        return "Alert";
+    }
+    else
+    {
+        return "Danger";
+    }
+}
+
+String SensorManager::getPmDescription(float massConcentrationPm10p0)
+{
+    if (massConcentrationPm10p0 < 55)
+    {
+        return "Good";
+    }
+    else if (massConcentrationPm10p0 < 155)
+    {
+        return "Poor";
+    }
+    else
+    {
+        return "Bad";
+    }
+}

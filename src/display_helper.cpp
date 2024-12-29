@@ -1,10 +1,7 @@
-/* Display helper for rpp-homedash-eink.
+/* Display helper for rpp-infodash.
  *
- * Current work:
+ * Original work:
  * Copyright (C) 2024-2025 Arthur Antunes
- *
- * Based on original work:
- * Copyright (C) 2022-2024  Luke Marzen
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

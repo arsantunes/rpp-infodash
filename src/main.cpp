@@ -21,14 +21,14 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <Adafruit_GFX.h>
-
-#include "PDLS_EXT3_Basic_Global.h"
+#include <PDLS_EXT3_Basic_Global.h>
 #undef min
 
 #include "config.h"
 #include "display_helper.h"
 #include "client_utils.h"
 #include "renderer.h"
+#include "sensor_manager.h"
 
 int wifiRSSI = 0;
 WiFiClientSecure client;
@@ -39,6 +39,9 @@ stoic_quote_t quoteResponse;
 int rxStatus;
 tm timeInfo = {};
 
+SensorManager sensorManager;
+SensorData sensorData;
+
 void initLED()
 {
   pinMode(PIN_LED, OUTPUT);
@@ -47,7 +50,13 @@ void initLED()
 void setup()
 {
   Serial.begin(115200);
+  while (!Serial)
+  {
+    delay(100);
+  }
+
   initLED();
+  sensorManager.initSensor();
   startWiFi(wifiRSSI);
   initDisplay();
 
@@ -57,9 +66,9 @@ void setup()
   rxStatus = getGoogleMapsDistance(client, GM_HOME, GM_DEST_2, gm_distanceResponse_2);
   rxStatus = getStoicQuote(client, quoteResponse);
   updateLocalTime(&timeInfo);
+  sensorManager.readMeasuredValues(sensorData);
 
-  drawCurrentConditions(owm_onecall.current, owm_onecall.daily[0],
-                            200, 10);
+  drawCurrentConditions(owm_onecall.current, owm_onecall.daily[0], sensorData);
   drawLocationDate(CITY_STRING, timeInfo);
   drawForecast(owm_onecall.daily, timeInfo);
   drawDashboard(quoteResponse, gm_distanceResponse_1, gm_distanceResponse_2, wifiRSSI, timeInfo);
@@ -73,4 +82,3 @@ void loop()
   digitalWrite(PIN_LED, LOW);
   delay(500);
 }
-
