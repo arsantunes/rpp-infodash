@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"name": "Test",
+			"path": ".."
+		}
+	],
+	"settings": {
+		"files.associations": {
+			"cstdint": "cpp",
+			"chrono": "cpp",
+			"random": "cpp",
+			"limits": "cpp"
+		}
+	}
+}
