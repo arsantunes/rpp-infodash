@@ -151,8 +151,8 @@ int getOWMonecall(WiFiClientSecure &client, owm_resp_onecall_t &r)
       jsonErr = deserializeOneCall(http.getStream(), r);
       if (jsonErr)
       {
-        // -256 offset distinguishes these errors from httpClient errors
-        httpResponse = -256 - static_cast<int>(jsonErr.code());
+        // offset distinguishes these errors from httpClient errors
+        httpResponse = - static_cast<int>(jsonErr.code());
       }
       rxSuccess = !jsonErr;
     }
@@ -183,8 +183,8 @@ int getGoogleMapsDistance(WiFiClientSecure &client, const String &origin, const 
     uint8_t connection_status = WiFi.status();
     if (connection_status != WL_CONNECTED)
     {
-      // -512 offset distinguishes these errors from HTTP client errors
-      return -512 - static_cast<int>(connection_status);
+      // offset distinguishes these errors from HTTP client errors
+      return - static_cast<int>(connection_status);
     }
 
     HTTPClient http;
@@ -205,7 +205,7 @@ int getGoogleMapsDistance(WiFiClientSecure &client, const String &origin, const 
       if (jsonErr)
       {
         // -256 offset distinguishes these errors from httpClient errors
-        httpResponse = -256 - static_cast<int>(jsonErr.code());
+        httpResponse = - static_cast<int>(jsonErr.code());
       }
       rxSuccess = !jsonErr;
     }
@@ -217,7 +217,7 @@ int getGoogleMapsDistance(WiFiClientSecure &client, const String &origin, const 
   }
 
   return httpResponse;
-}
+} // getGoogleMapsDistance
 
 int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
 {
@@ -267,7 +267,7 @@ int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
       else
       {
         Serial.println("Failed to parse JSON response");
-        httpResponse = -256 - static_cast<int>(jsonErr.code());
+        httpResponse = - static_cast<int>(jsonErr.code());
       }
     }
 
@@ -278,4 +278,65 @@ int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
   }
 
   return httpResponse;
-}
+} // getStoicQuote
+
+int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response)
+{
+  // Get the current time in RFC3339 format
+  time_t rawTime = timeClient.getEpochTime();
+  struct tm *ptm = gmtime(&rawTime);
+  char timeMin[25];
+  strftime(timeMin, sizeof(timeMin), "%Y-%m-%dT%H:%M:%SZ", ptm);
+
+  String uri = "/calendar/v3/calendars/" + GC_CALENDAR + "/events?key=" + GC_APIKEY + "&maxResults=2&orderBy=startTime&singleEvents=true&timeMin=" + timeMin;
+
+  Serial.print("Attempting Google Calendar request: ");
+  Serial.println(uri);
+
+  int attempts = 0;
+  bool rxSuccess = false;
+  DeserializationError jsonErr = {};
+  int httpResponse = 0;
+
+  while (!rxSuccess && attempts < 3)
+  {
+    uint8_t connection_status = WiFi.status();
+    if (connection_status != WL_CONNECTED)
+    {
+      return - static_cast<int>(connection_status);
+    }
+
+    HTTPClient http;
+    http.setTimeout(5000); // 5000ms timeout
+
+    if (!http.begin(client, String("https://www.googleapis.com") + uri))
+    {
+      Serial.println("Failed to initialize HTTP request");
+      return -1;
+    }
+
+    httpResponse = http.GET(); // Perform the GET request
+
+    if (httpResponse == HTTP_CODE_OK)
+    {
+      jsonErr = deserializeGoogleCalendarResponse(http.getStream(), response);
+
+      if (!jsonErr)
+      {
+        rxSuccess = true;
+      }
+      else
+      {
+        Serial.println("Failed to parse JSON response");
+        httpResponse = - static_cast<int>(jsonErr.code());
+      }
+    }
+
+    http.end();
+    client.stop();
+    Serial.println("Attempt #" + String(attempts) + " Result: " + String(httpResponse));
+    ++attempts;
+  }
+
+  return httpResponse;
+} // getNextEvents

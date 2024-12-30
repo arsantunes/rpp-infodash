@@ -315,3 +315,41 @@ DeserializationError deserializeGoogleMapsResponse(WiFiClient &json, gmaps_resp_
 
   return error;
 }
+
+DeserializationError deserializeGoogleCalendarResponse(WiFiClient &json, gcal_resp_t &response)
+{
+  // Read and discard the chunk size line (chunk size in hex followed by \r\n) 
+  // due to 'transfer-encoding chunked'
+  String chunkSizeStr = json.readStringUntil('\r');
+  json.read(); // Consume '\n'
+
+  StaticJsonDocument<8192> doc;
+  DeserializationError error = deserializeJson(doc, json);
+
+  if (error)
+  {
+    return error; // Return the error if deserialization fails
+  }
+
+  for (JsonObject item : doc["items"].as<JsonArray>())
+  {
+    gcal_event_t event;
+    event.summary = item["summary"].as<String>();
+    event.startDateTime = item["start"]["dateTime"].as<String>();
+    
+    // Format the date
+    String dateTime = item["start"]["dateTime"].as<String>();
+    int year = dateTime.substring(0, 4).toInt();
+    int month = dateTime.substring(5, 7).toInt();
+    int day = dateTime.substring(8, 10).toInt();
+    int hour = dateTime.substring(11, 13).toInt();
+    int minute = dateTime.substring(14, 16).toInt();
+    const char* months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    String formattedDate = String(day) + " " + months[month - 1] + " @" + String(hour) + ":" + String(minute);
+    event.startDateTime = formattedDate;
+    
+    response.events.push_back(event);
+  }
+
+  return error;
+}

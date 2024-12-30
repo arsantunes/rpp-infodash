@@ -35,7 +35,8 @@ WiFiClientSecure client;
 owm_resp_onecall_t owm_onecall;
 gmaps_resp_t gm_distanceResponse_1;
 gmaps_resp_t gm_distanceResponse_2;
-stoic_quote_t quoteResponse;
+stoic_quote_t quote_response;
+gcal_resp_t gc_response;
 int rxStatus;
 tm timeInfo = {};
 
@@ -50,10 +51,10 @@ void initLED()
 void setup()
 {
   Serial.begin(115200);
-  while (!Serial)
-  {
-    delay(100);
-  }
+  // while (!Serial)
+  // {
+  //   delay(100);
+  // }
 
   initLED();
   sensorManager.initSensor();
@@ -61,17 +62,18 @@ void setup()
   initDisplay();
 
   client.setInsecure();
+  updateLocalTime(&timeInfo);
   rxStatus = getOWMonecall(client, owm_onecall);
   rxStatus = getGoogleMapsDistance(client, GM_HOME, GM_DEST_1, gm_distanceResponse_1);
   rxStatus = getGoogleMapsDistance(client, GM_HOME, GM_DEST_2, gm_distanceResponse_2);
-  rxStatus = getStoicQuote(client, quoteResponse);
-  updateLocalTime(&timeInfo);
+  rxStatus = getStoicQuote(client, quote_response);
+  rxStatus = getNextEvents(client, gc_response);
   sensorManager.readMeasuredValues(sensorData);
 
-  drawCurrentConditions(owm_onecall.current, owm_onecall.daily[0], sensorData);
+  drawCurrentConditions(owm_onecall.current, owm_onecall.daily[0], gm_distanceResponse_1, gm_distanceResponse_2, sensorData);
   drawLocationDate(CITY_STRING, timeInfo);
   drawForecast(owm_onecall.daily, timeInfo);
-  drawDashboard(quoteResponse, gm_distanceResponse_1, gm_distanceResponse_2, wifiRSSI, timeInfo);
+  drawDashboard(quote_response, gc_response, wifiRSSI, timeInfo);
   myScreen.flush();
 }
 

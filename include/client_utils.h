@@ -35,5 +35,6 @@ bool updateLocalTime(tm *timeInfo);
 int getOWMonecall(WiFiClientSecure &client, owm_resp_onecall_t &r);
 int getGoogleMapsDistance(WiFiClientSecure &client, const String &origin, const String &destination, gmaps_resp_t &r);
 int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote);
+int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response);
 
 #endif

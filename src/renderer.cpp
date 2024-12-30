@@ -188,6 +188,8 @@ uint16_t drawMultiLnString(int16_t x, int16_t y, const String &text,
  */
 void drawCurrentConditions(const owm_current_t &current,
                            const owm_daily_t &today,
+                           gmaps_resp_t &gm_d_1, 
+                           gmaps_resp_t &gm_d_2,
                            SensorData &sensorData)
 {
   String dataStr, unitStr;
@@ -220,7 +222,7 @@ void drawCurrentConditions(const owm_current_t &current,
   drawInvertedBitmap(0, 204 + (48 + 8) * 1,
                       wi_strong_wind_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(0, 204 + (48 + 8) * 2,
-                      wi_day_sunny_48x48, 48, 48, myColours.black);
+                     wi_time_1_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(0, 204 + (48 + 8) * 3,
                              air_filter_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(0, 204 + (48 + 8) * 4,
@@ -230,7 +232,7 @@ void drawCurrentConditions(const owm_current_t &current,
   drawInvertedBitmap(170, 204 + (48 + 8) * 1,
                              wi_humidity_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(170, 204 + (48 + 8) * 2,
-                             wi_raindrops_48x48, 48, 48, myColours.black);
+                             wi_time_1_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(170, 204 + (48 + 8) * 3,
                              visibility_icon_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(170, 204 + (48 + 8) * 4,
@@ -240,12 +242,12 @@ void drawCurrentConditions(const owm_current_t &current,
   setFont(&FONT_7pt8b);
   drawString(48, 204 + 10 + (48 + 8) * 0, "Sunrise", LEFT);
   drawString(48, 204 + 10 + (48 + 8) * 1, "Wind", LEFT);
-  drawString(48, 204 + 10 + (48 + 8) * 2, "UV", LEFT);
+  drawString(48, 204 + 10 + (48 + 8) * 2, "Office #1", LEFT);
   drawString(48, 204 + 10 + (48 + 8) * 3, "Air Quality", LEFT);
   drawString(48, 204 + 10 + (48 + 8) * 4, "Temperature", LEFT);
   drawString(170 + 48, 204 + 10 + (48 + 8) * 0, "Sunset", LEFT);
   drawString(170 + 48, 204 + 10 + (48 + 8) * 1, "Humidity", LEFT);
-  drawString(170 + 48, 204 + 10 + (48 + 8) * 2, "Rain (1h)", LEFT);
+  drawString(170 + 48, 204 + 10 + (48 + 8) * 2, "Office #2", LEFT);
   drawString(170 + 48, 204 + 10 + (48 + 8) * 3, "VOC", LEFT);
   drawString(170 + 48, 204 + 10 + (48 + 8) * 4, "Humidity", LEFT);
 
@@ -265,10 +267,9 @@ void drawCurrentConditions(const owm_current_t &current,
   drawString(getDisplay().getCursorX(), 204 + 17 / 2 + (48 + 8) * 1 + 48 / 2,
              unitStr, LEFT);
 
-  // uv index
+  // office #1
   setFont(&FONT_12pt8b);
-  uint uvi = static_cast<uint>((std::round(current.uvi)));
-  dataStr = String(uvi);
+  dataStr = gm_d_1.rows[0].elements[0].duration_in_traffic.text;
   drawString(48, 204 + 17 / 2 + (48 + 8) * 2 + 48 / 2, dataStr, LEFT);
 
   // air quality index
@@ -303,13 +304,13 @@ void drawCurrentConditions(const owm_current_t &current,
   drawString(getDisplay().getCursorX(), 204 + 17 / 2 + (48 + 8) * 1 + 48 / 2,
              " %", LEFT);
 
-  // rain
+  // office #2
   setFont(&FONT_12pt8b);
-  dataStr = current.rain_1h;
+  dataStr = gm_d_2.rows[0].elements[0].duration_in_traffic.text;
   drawString(170 + 48, 204 + 17 / 2 + (48 + 8) * 2 + 48 / 2, dataStr, LEFT);
   setFont(&FONT_8pt8b);
-  drawString(getDisplay().getCursorX(), 204 + 17 / 2 + (48 + 8) * 2 + 48 / 2,
-             " mm", LEFT);
+  // drawString(getDisplay().getCursorX(), 204 + 17 / 2 + (48 + 8) * 2 + 48 / 2,
+  //            " mm", LEFT);
 
   // voc
   setFont(&FONT_12pt8b);
@@ -393,7 +394,7 @@ void drawForecast(owm_daily_t *const daily, tm timeInfo)
   return;
 } // end drawForecast
 
-void drawDashboard(stoic_quote_t &quote, gmaps_resp_t &gm_d_1, gmaps_resp_t &gm_d_2, int wifiRSSI, tm timeInfo)
+void drawDashboard(stoic_quote_t &quote, gcal_resp_t gcResponse, int wifiRSSI, tm timeInfo)
 {
 
   uint16_t x = 330;
@@ -406,17 +407,24 @@ void drawDashboard(stoic_quote_t &quote, gmaps_resp_t &gm_d_1, gmaps_resp_t &gm_
   setFont(&FONT_8pt8b);
   drawString(SCREEN_WIDTH - 3, y + 16 + (lines - 1) * 30, "- " + quote.author, RIGHT);
 
-  // Travel time
-  drawInvertedBitmap(x, 204 + (48 + 8) * 3,
-                     wi_time_1_48x48, 48, 48, myColours.black);
-  drawInvertedBitmap(x, 204 + (48 + 8) * 4,
-                     wi_time_1_48x48, 48, 48, myColours.black);
-  setFont(&FONT_7pt8b);
-  drawString(x + 48 + 2, 204 + 10 + (48 + 8) * 3 + 2, "Office #1", LEFT);
-  drawString(x + 48 + 2, 204 + 10 + (48 + 8) * 4 + 2, "Office #2", LEFT);
-  setFont(&FONT_12pt8b);
-  drawString(x + 48 + 2, 204 + 17 / 2 + (48 + 8) * 3 + 48 / 2 + 2, gm_d_1.rows[0].elements[0].duration_in_traffic.text, LEFT);
-  drawString(x + 48 + 2, 204 + 17 / 2 + (48 + 8) * 4 + 48 / 2 + 2, gm_d_2.rows[0].elements[0].duration_in_traffic.text, LEFT);
+  // Events
+  if (gcResponse.events.size() > 0) {
+    drawInvertedBitmap(x, 204 + (48 + 8) * 3,
+                       wi_calendar_48x48, 48, 48, myColours.black);
+    setFont(&FONT_7pt8b);
+    drawString(x + 48 + 2, 204 + 10 + (48 + 8) * 3 + 2, gcResponse.events[0].startDateTime, LEFT);
+    setFont(&FONT_12pt8b);
+    drawString(x + 48 + 2, 204 + 17 / 2 + (48 + 8) * 3 + 48 / 2 + 2, gcResponse.events[0].summary, LEFT);
+  }
+
+  if (gcResponse.events.size() > 1) {
+    drawInvertedBitmap(x, 204 + (48 + 8) * 4,
+                       wi_calendar_48x48, 48, 48, myColours.black);
+    setFont(&FONT_7pt8b);
+    drawString(x + 48 + 2, 204 + 10 + (48 + 8) * 4 + 2, gcResponse.events[1].startDateTime, LEFT);
+    setFont(&FONT_12pt8b);
+    drawString(x + 48 + 2, 204 + 17 / 2 + (48 + 8) * 4 + 48 / 2 + 2, gcResponse.events[1].summary, LEFT);
+  }
 
   // Time
   setFont(&FONT_7pt8b);

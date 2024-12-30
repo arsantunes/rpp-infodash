@@ -50,7 +50,7 @@
 #include "48x48/ionizing_radiation_symbol_48x48.h"
 #include "48x48/visibility_icon_48x48.h"
 #include "48x48/warning_icon_48x48.h"
-#include "48x48/wi_alien_48x48.h"
+#include "48x48/wi_calendar_48x48.h"
 #include "48x48/wi_barometer_48x48.h"
 #include "48x48/wi_celsius_48x48.h"
 #include "48x48/wi_cloud_48x48.h"

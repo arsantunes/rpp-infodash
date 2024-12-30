@@ -270,5 +270,19 @@ typedef struct
   String author; // The author of the quote
 } stoic_quote_t;
 
+////// Google Calendar //////
+typedef struct
+{
+  String summary;
+  String startDateTime;
+} gcal_event_t;
+
+typedef struct
+{
+  std::vector<gcal_event_t> events;
+} gcal_resp_t;
+
+DeserializationError deserializeGoogleCalendarResponse(WiFiClient &json, gcal_resp_t &response);
+
 #endif
 

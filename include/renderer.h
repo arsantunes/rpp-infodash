@@ -49,9 +49,11 @@ uint16_t drawMultiLnString(int16_t x, int16_t y, const String &text,
                        uint16_t color = myColours.black);
 void drawCurrentConditions(const owm_current_t &current,
                            const owm_daily_t &today,
+                           gmaps_resp_t &gm_d_1,
+                           gmaps_resp_t &gm_d_2,
                            SensorData &sensorData);
 void drawLocationDate(const String &city, tm timeInfo);
 void drawForecast(owm_daily_t *const daily, tm timeInfo);
-void drawDashboard(stoic_quote_t &quote, gmaps_resp_t &gm_d_1, gmaps_resp_t &gm_d_2, int wifiRSSI, tm timeInfo);
+void drawDashboard(stoic_quote_t &quote, gcal_resp_t gcResponse, int wifiRSSI, tm timeInfo);
 
 #endif
