@@ -37,44 +37,55 @@ gmaps_resp_t gm_distanceResponse_1;
 gmaps_resp_t gm_distanceResponse_2;
 stoic_quote_t quote_response;
 gcal_resp_t gc_response;
-int rxStatus;
-tm timeInfo = {};
-
 SensorManager sensorManager;
 SensorData sensorData;
+int rxStatus;
+tm timeInfo = {};
+tm lastUpdateTime = {};
 
 void initLED()
 {
   pinMode(PIN_LED, OUTPUT);
+  pinMode(0, OUTPUT);
 }
 
-void setup()
+void updateDisplay()
 {
-  Serial.begin(115200);
-  // while (!Serial)
-  // {
-  //   delay(100);
-  // }
-
-  initLED();
-  sensorManager.initSensor();
-  startWiFi(wifiRSSI);
-  initDisplay();
-
-  client.setInsecure();
-  updateLocalTime(&timeInfo);
-  rxStatus = getOWMonecall(client, owm_onecall);
-  rxStatus = getGoogleMapsDistance(client, GM_HOME, GM_DEST_1, gm_distanceResponse_1);
-  rxStatus = getGoogleMapsDistance(client, GM_HOME, GM_DEST_2, gm_distanceResponse_2);
-  rxStatus = getStoicQuote(client, quote_response);
-  rxStatus = getNextEvents(client, gc_response);
-  sensorManager.readMeasuredValues(sensorData);
-
+  myScreen.clear();
   drawCurrentConditions(owm_onecall.current, owm_onecall.daily[0], gm_distanceResponse_1, gm_distanceResponse_2, sensorData);
   drawLocationDate(CITY_STRING, timeInfo);
   drawForecast(owm_onecall.daily, timeInfo);
   drawDashboard(quote_response, gc_response, wifiRSSI, timeInfo);
   myScreen.flush();
+}
+
+void fetchInfo(bool complete = true)
+{
+  updateLocalTime(&timeInfo);
+  if (complete)
+  {
+    rxStatus = getOWMonecall(client, owm_onecall);
+    rxStatus = getStoicQuote(client, quote_response);
+    rxStatus = getNextEvents(client, gc_response);
+  }
+  rxStatus = getGoogleMapsDistance(client, GM_HOME, GM_DEST_1, gm_distanceResponse_1);
+  rxStatus = getGoogleMapsDistance(client, GM_HOME, GM_DEST_2, gm_distanceResponse_2);
+  sensorManager.readMeasuredValues(sensorData);
+}
+
+void setup()
+{
+  Serial.begin(115200);
+  initLED();
+  sensorManager.initSensor();
+  startWiFi(wifiRSSI);
+  initDisplay();
+  client.setInsecure();
+
+  fetchInfo();
+  updateDisplay();
+
+  lastUpdateTime = timeInfo;
 }
 
 void loop()
@@ -83,4 +94,20 @@ void loop()
   delay(500);
   digitalWrite(PIN_LED, LOW);
   delay(500);
+
+  updateLocalTime(&timeInfo);
+  bool newDay = lastUpdateTime.tm_mday != timeInfo.tm_mday;
+  if ((timeInfo.tm_hour >= 6 && timeInfo.tm_hour <= 22) && (lastUpdateTime.tm_hour < timeInfo.tm_hour || newDay))
+  {
+    digitalWrite(0, HIGH);
+    fetchInfo(newDay);
+    updateDisplay();
+
+    lastUpdateTime = timeInfo;
+  }
+  else if (timeInfo.tm_hour >= 23)
+  {
+    digitalWrite(0, LOW);
+    sensorManager.stopMeasurement();
+  }
 }

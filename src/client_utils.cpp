@@ -40,7 +40,7 @@
 
 // NTP setup
 WiFiUDP ntpUDP;
-NTPClient timeClient(ntpUDP, "pool.ntp.org", UTC_IN_SECONDS);
+NTPClient timeClient(ntpUDP, "pool.ntp.org", UTC_IN_SECONDS, 600000); // Update every 10 minutes
 
 /* Power-on and connect WiFi.
  * Takes int parameter to store WiFi RSSI, or “Received Signal Strength
@@ -94,20 +94,19 @@ void killWiFi()
  */
 bool updateLocalTime(tm *timeInfo)
 {
+  // Sync time with NTP server
+  timeClient.update();
+
   // Check if NTP client has valid time
-  if (!timeClient.update())
+  if (!timeClient.isTimeSet())
   {
-    Serial.println("Failed to update time from NTP.");
+    Serial.println("Failed to update time from NTP. " + timeClient.getFormattedTime());
     return false;
   }
 
-  // Get the epoch time from NTPClient
-  time_t rawTime = timeClient.getEpochTime();
-
   // Convert epoch time to struct tm
+  time_t rawTime = timeClient.getEpochTime();
   gmtime_r(&rawTime, timeInfo); // Use gmtime_r for thread-safe conversion
-
-  Serial.println("Updated timeInfo: " + timeClient.getFormattedTime());
 
   return true;
 } // printLocalTime
