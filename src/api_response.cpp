@@ -345,7 +345,7 @@ DeserializationError deserializeGoogleCalendarResponse(WiFiClient &json, gcal_re
     int hour = dateTime.substring(11, 13).toInt();
     int minute = dateTime.substring(14, 16).toInt();
     const char* months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-    String formattedDate = String(day) + " " + months[month - 1] + " @" + String(hour) + ":" + String(minute);
+    String formattedDate = String(day) + " " + months[month - 1] + " @" + String(hour) + ":" + (minute < 10 ? "0" : "") + String(minute);
     event.startDateTime = formattedDate;
     
     response.events.push_back(event);

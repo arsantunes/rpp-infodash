@@ -428,10 +428,9 @@ void drawDashboard(stoic_quote_t &quote, gcal_resp_t gcResponse, int wifiRSSI, t
 
   // Time
   setFont(&FONT_7pt8b);
-  drawString(SCREEN_WIDTH - 23, SCREEN_HEIGTH - 2, " Last updated on: " + 
-    String(timeInfo.tm_hour) + ":" + 
-    String(timeInfo.tm_min) + ":" + 
-    String(timeInfo.tm_sec), RIGHT);
+  char buffer[30];
+  strftime(buffer, sizeof(buffer), "Last updated on: %H:%M:%S", &timeInfo);
+  drawString(SCREEN_WIDTH - 23, SCREEN_HEIGTH - 2, String(buffer), RIGHT);
 
   // wifi
   drawInvertedBitmap(SCREEN_WIDTH - 16 - 2, SCREEN_HEIGTH - 16, getWiFiBitmap16(wifiRSSI),
