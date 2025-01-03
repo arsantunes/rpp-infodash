@@ -108,6 +108,5 @@ void loop()
   else if (timeInfo.tm_hour >= 23)
   {
     digitalWrite(0, LOW);
-    sensorManager.stopMeasurement();
   }
 }

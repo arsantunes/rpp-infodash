@@ -62,21 +62,17 @@ void SensorManager::stopMeasurement()
 
 String SensorManager::getVocIndexDescription(float vocIndex)
 {
-    if (vocIndex < 100)
+    if (vocIndex < 150)
+    {
+        return "Clean";
+    }
+    else if (vocIndex < 300)
     {
         return "Good";
     }
-    else if (vocIndex < 200)
-    {
-        return "Poor";
-    }
-    else if (vocIndex < 400)
-    {
-        return "Alert";
-    }
     else
     {
-        return "Danger";
+        return "High";
     }
 }
 
