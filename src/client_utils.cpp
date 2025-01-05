@@ -296,6 +296,7 @@ int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response)
   bool rxSuccess = false;
   DeserializationError jsonErr = {};
   int httpResponse = 0;
+  response = gcal_resp_t();
 
   while (!rxSuccess && attempts < 3)
   {
