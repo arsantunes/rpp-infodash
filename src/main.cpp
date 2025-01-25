@@ -62,9 +62,9 @@ void updateDisplay()
 void fetchInfo(bool complete = true)
 {
   updateLocalTime(&timeInfo);
+  rxStatus = getOWMonecall(client, owm_onecall);
   if (complete)
   {
-    rxStatus = getOWMonecall(client, owm_onecall);
     rxStatus = getStoicQuote(client, quote_response);
     rxStatus = getNextEvents(client, gc_response);
   }
