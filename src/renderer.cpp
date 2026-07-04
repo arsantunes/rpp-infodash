@@ -401,6 +401,15 @@ void drawDashboard(stoic_quote_t &quote, gcal_resp_t gcResponse, int wifiRSSI, t
   uint16_t y = 237;
   drawLine(x - 10, y - 28, 0, SCREEN_HEIGTH - (y - 28) - 2, myColours.black);
 
+  // No Wifi draw the error indicator centered in the dashboard area
+  if (wifiRSSI == 0)
+  {
+    drawInvertedBitmap(x + ((SCREEN_WIDTH - 2 - x) - 196) / 2,
+                       y + ((SCREEN_HEIGTH - 2 - y) - 196) / 2,
+                       wifi_off_196x196, 196, 196, myColours.black);
+    return;
+  }
+
   // Quote
   setFont(&FONT_14pt8b);
   uint16_t lines = drawMultiLnString(x, y, quote.text, LEFT, SCREEN_WIDTH - x - 10, 5, 30, myColours.black);

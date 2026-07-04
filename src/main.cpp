@@ -78,11 +78,14 @@ void setup()
   Serial.begin(115200);
   initLED();
   sensorManager.initSensor();
-  startWiFi(wifiRSSI);
+  wl_status_t wifiStatus = startWiFi(wifiRSSI);
   initDisplay();
   client.setInsecure();
 
-  fetchInfo();
+  if (wifiStatus == WL_CONNECTED)
+  {
+    fetchInfo();
+  }
   updateDisplay();
 
   lastUpdateTime = timeInfo;
@@ -97,7 +100,9 @@ void loop()
 
   updateLocalTime(&timeInfo);
   bool newDay = lastUpdateTime.tm_mday != timeInfo.tm_mday;
-  if ((timeInfo.tm_hour >= 6 && timeInfo.tm_hour <= 22) && (lastUpdateTime.tm_hour < timeInfo.tm_hour || newDay))
+  if (WiFi.status() == WL_CONNECTED &&
+      (timeInfo.tm_hour >= 6 && timeInfo.tm_hour <= 22) &&
+      (lastUpdateTime.tm_hour < timeInfo.tm_hour || newDay))
   {
     digitalWrite(0, HIGH);
     fetchInfo(newDay);
