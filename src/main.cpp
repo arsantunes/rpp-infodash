@@ -99,19 +99,25 @@ void loop()
   delay(500);
 
   updateLocalTime(&timeInfo);
-  bool newDay = lastUpdateTime.tm_mday != timeInfo.tm_mday;
-  if (WiFi.status() == WL_CONNECTED &&
-      (timeInfo.tm_hour >= 6 && timeInfo.tm_hour <= 22) &&
-      (lastUpdateTime.tm_hour < timeInfo.tm_hour || newDay))
-  {
-    digitalWrite(0, HIGH);
-    fetchInfo(newDay);
-    updateDisplay();
+  bool isNewDay = lastUpdateTime.tm_mday != timeInfo.tm_mday;
+  bool isUpdateHourWindow = timeInfo.tm_hour >= 6 && timeInfo.tm_hour <= 22; // Update between 6 AM and 10 PM
+  bool needsHourlyUpdate = lastUpdateTime.tm_hour < timeInfo.tm_hour || isNewDay;
 
-    lastUpdateTime = timeInfo;
-  }
-  else if (timeInfo.tm_hour >= 23)
+  if (isUpdateHourWindow && needsHourlyUpdate)
   {
-    digitalWrite(0, LOW);
+    if (WiFi.status() != WL_CONNECTED)
+    {
+      wifiRSSI = 0;
+      startWiFi(wifiRSSI);
+    }
+
+    if (WiFi.status() == WL_CONNECTED)
+    {
+      digitalWrite(0, HIGH);
+      fetchInfo(isNewDay);
+    }
+
+    updateDisplay();
+    lastUpdateTime = timeInfo;
   }
 }
