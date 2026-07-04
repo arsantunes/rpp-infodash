@@ -242,7 +242,7 @@ int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
     http.setTimeout(5000); // 5000ms timeout
 
     // Start the HTTP request
-    if (!http.begin(client, String("https://stoic-quotes.com") + uri))
+    if (!http.begin(client, String("https://www.stoic-quotes.com") + uri))
     {
       Serial.println("Failed to initialize HTTP request");
       return -1;
