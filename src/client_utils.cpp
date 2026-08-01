@@ -177,7 +177,7 @@ int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
     if (httpResponse == HTTP_CODE_OK)
     {
       // Deserialize the JSON response
-      StaticJsonDocument<512> doc; // Adjust size if needed
+      JsonDocument doc;
       jsonErr = deserializeJson(doc, http.getStream());
 
       if (!jsonErr)

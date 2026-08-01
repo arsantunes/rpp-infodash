@@ -11,10 +11,11 @@ wl_status_t NetworkManager::connect()
   Serial.printf("%s '%s'", "Connecting to: ", WIFI_SSID);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
-  unsigned long timeout = millis() + 30000;
+  const uint32_t connectionStartedAt = millis();
   uint8_t connectionStatus = WiFi.status();
 
-  while (connectionStatus != WL_CONNECTED && millis() < timeout)
+  while (connectionStatus != WL_CONNECTED &&
+         millis() - connectionStartedAt < 30000UL)
   {
     Serial.print(".");
     delay(500);

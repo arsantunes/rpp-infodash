@@ -61,7 +61,7 @@ void DashboardApp::tick()
 
     if (networkManager_.isConnected())
     {
-      digitalWrite(0, HIGH);
+      digitalWrite(PIN_UPDATE_STATUS, HIGH);
       lastRefreshResult_ = fetchInfo(isNewDay);
       if (lastRefreshResult_.essentialDataSucceeded())
       {
@@ -76,7 +76,7 @@ void DashboardApp::tick()
 void DashboardApp::initLed()
 {
   pinMode(PIN_LED, OUTPUT);
-  pinMode(0, OUTPUT);
+  pinMode(PIN_UPDATE_STATUS, OUTPUT);
 }
 
 void DashboardApp::updateDisplay()

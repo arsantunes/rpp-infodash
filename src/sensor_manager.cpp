@@ -38,19 +38,22 @@ void SensorManager::initSensor()
 uint16_t SensorManager::readMeasuredValues(SensorData &data)
 {
     bool dataReady = false;
-    uint32_t timeout = millis() + 5000;
-    uint16_t error;
+    const uint32_t measurementStartedAt = millis();
 
     sen5x.startMeasurement();
-    while (!dataReady && (millis() < timeout))
+    while (!dataReady && millis() - measurementStartedAt < 5000UL)
     {
-        error = sen5x.readDataReady(dataReady);
+        const uint16_t dataReadyError = sen5x.readDataReady(dataReady);
+        if (dataReadyError != 0)
+        {
+            return dataReadyError;
+        }
         delay(100);
     }
 
-    error = sen5x.readMeasuredValues(data.massConcentrationPm1p0, data.massConcentrationPm2p5,
-                                     data.massConcentrationPm4p0, data.massConcentrationPm10p0,
-                                     data.ambientHumidity, data.ambientTemperature, data.vocIndex, data.noxIndex);
+    uint16_t error = sen5x.readMeasuredValues(data.massConcentrationPm1p0, data.massConcentrationPm2p5,
+                                              data.massConcentrationPm4p0, data.massConcentrationPm10p0,
+                                              data.ambientHumidity, data.ambientTemperature, data.vocIndex, data.noxIndex);
     data.vocIndexDescription = getVocIndexDescription(data.vocIndex);
     data.pmDescription = getPmDescription(data.massConcentrationPm2p5);
     

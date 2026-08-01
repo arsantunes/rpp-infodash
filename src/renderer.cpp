@@ -188,9 +188,9 @@ uint16_t drawMultiLnString(int16_t x, int16_t y, const String &text,
  */
 void drawCurrentConditions(const owm_current_t &current,
                            const owm_daily_t &today,
-                           gmaps_resp_t &gm_d_1, 
-                           gmaps_resp_t &gm_d_2,
-                           SensorData &sensorData)
+                           const gmaps_resp_t &gm_d_1,
+                           const gmaps_resp_t &gm_d_2,
+                           const SensorData &sensorData)
 {
   String dataStr, unitStr;
   // current weather icon
@@ -221,8 +221,8 @@ void drawCurrentConditions(const owm_current_t &current,
                       wi_sunrise_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(0, 204 + (48 + 8) * 1,
                       wi_strong_wind_48x48, 48, 48, myColours.black);
-  drawInvertedBitmap(0, 204 + (48 + 8) * 2,
-                     wi_time_1_48x48, 48, 48, myColours.black);
+  // drawInvertedBitmap(0, 204 + (48 + 8) * 2,
+  //                    wi_time_1_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(0, 204 + (48 + 8) * 3,
                              air_filter_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(0, 204 + (48 + 8) * 4,
@@ -231,8 +231,8 @@ void drawCurrentConditions(const owm_current_t &current,
                              wi_sunset_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(170, 204 + (48 + 8) * 1,
                              wi_humidity_48x48, 48, 48, myColours.black);
-  drawInvertedBitmap(170, 204 + (48 + 8) * 2,
-                             wi_time_1_48x48, 48, 48, myColours.black);
+  // drawInvertedBitmap(170, 204 + (48 + 8) * 2,
+  //                            wi_time_1_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(170, 204 + (48 + 8) * 3,
                              visibility_icon_48x48, 48, 48, myColours.black);
   drawInvertedBitmap(170, 204 + (48 + 8) * 4,
@@ -242,12 +242,12 @@ void drawCurrentConditions(const owm_current_t &current,
   setFont(&FONT_7pt8b);
   drawString(48, 204 + 10 + (48 + 8) * 0, "Sunrise", LEFT);
   drawString(48, 204 + 10 + (48 + 8) * 1, "Wind", LEFT);
-  drawString(48, 204 + 10 + (48 + 8) * 2, "Office #1", LEFT);
+  // drawString(48, 204 + 10 + (48 + 8) * 2, "Office #1", LEFT);
   drawString(48, 204 + 10 + (48 + 8) * 3, "Air Quality", LEFT);
   drawString(48, 204 + 10 + (48 + 8) * 4, "Temperature", LEFT);
   drawString(170 + 48, 204 + 10 + (48 + 8) * 0, "Sunset", LEFT);
   drawString(170 + 48, 204 + 10 + (48 + 8) * 1, "Humidity", LEFT);
-  drawString(170 + 48, 204 + 10 + (48 + 8) * 2, "Office #2", LEFT);
+  // drawString(170 + 48, 204 + 10 + (48 + 8) * 2, "Office #2", LEFT);
   drawString(170 + 48, 204 + 10 + (48 + 8) * 3, "VOC", LEFT);
   drawString(170 + 48, 204 + 10 + (48 + 8) * 4, "Humidity", LEFT);
 
@@ -268,9 +268,9 @@ void drawCurrentConditions(const owm_current_t &current,
              unitStr, LEFT);
 
   // office #1
-  setFont(&FONT_12pt8b);
-  dataStr = gm_d_1.rows[0].elements[0].duration_in_traffic.text;
-  drawString(48, 204 + 17 / 2 + (48 + 8) * 2 + 48 / 2, dataStr, LEFT);
+  // setFont(&FONT_12pt8b);
+  // dataStr = gm_d_1.rows[0].elements[0].duration_in_traffic.text;
+  // drawString(48, 204 + 17 / 2 + (48 + 8) * 2 + 48 / 2, dataStr, LEFT);
 
   // air quality index
   setFont(&FONT_12pt8b);
@@ -305,10 +305,10 @@ void drawCurrentConditions(const owm_current_t &current,
              " %", LEFT);
 
   // office #2
-  setFont(&FONT_12pt8b);
-  dataStr = gm_d_2.rows[0].elements[0].duration_in_traffic.text;
-  drawString(170 + 48, 204 + 17 / 2 + (48 + 8) * 2 + 48 / 2, dataStr, LEFT);
-  setFont(&FONT_8pt8b);
+  // setFont(&FONT_12pt8b);
+  // dataStr = gm_d_2.rows[0].elements[0].duration_in_traffic.text;
+  // drawString(170 + 48, 204 + 17 / 2 + (48 + 8) * 2 + 48 / 2, dataStr, LEFT);
+  // setFont(&FONT_8pt8b);
   // drawString(getDisplay().getCursorX(), 204 + 17 / 2 + (48 + 8) * 2 + 48 / 2,
   //            " mm", LEFT);
 
@@ -345,7 +345,7 @@ inline int modulo(int a, int b)
 /* This function is responsible for drawing the city string and date
  * information in the top right corner.
  */
-void drawLocationDate(const String &city, tm timeInfo)
+void drawLocationDate(const String &city, const tm &timeInfo)
 {
   // location, date
   setFont(&FONT_16pt8b);
@@ -358,7 +358,7 @@ void drawLocationDate(const String &city, tm timeInfo)
 
 /* This function is responsible for drawing the five day forecast.
  */
-void drawForecast(owm_daily_t *const daily, tm timeInfo)
+void drawForecast(const owm_daily_t *daily, tm timeInfo)
 {
   // 5 day, forecast
   String hiStr, loStr;
@@ -394,7 +394,8 @@ void drawForecast(owm_daily_t *const daily, tm timeInfo)
   return;
 } // end drawForecast
 
-void drawDashboard(stoic_quote_t &quote, gcal_resp_t gcResponse, int wifiRSSI, tm timeInfo)
+void drawDashboard(const stoic_quote_t &quote, const gcal_resp_t &gcResponse,
+                   int wifiRSSI, const tm &timeInfo)
 {
 
   uint16_t x = 330;

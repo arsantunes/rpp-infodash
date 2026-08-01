@@ -261,7 +261,7 @@ DeserializationError deserializeAirQuality(WiFiClient &json,
 ////// GOOGLE MAPS //////
 DeserializationError deserializeGoogleMapsResponse(WiFiClient &json, gmaps_resp_t &response)
 {
-  StaticJsonDocument<4096> doc; // Adjust size as needed for larger responses
+  JsonDocument doc;
   DeserializationError error = deserializeJson(doc, json);
 
   if (error)
@@ -298,7 +298,7 @@ DeserializationError deserializeGoogleMapsResponse(WiFiClient &json, gmaps_resp_
       newElement.duration.text = duration["text"].as<const char *>();
       newElement.duration.value = duration["value"].as<int>();
 
-      if (durationInTraffic.containsKey("text"))
+      if (durationInTraffic["text"].is<const char *>())
       {
         newElement.duration_in_traffic.text = durationInTraffic["text"].as<const char *>();
         newElement.duration_in_traffic.value = durationInTraffic["value"].as<int>();
@@ -323,7 +323,7 @@ DeserializationError deserializeGoogleCalendarResponse(WiFiClient &json, gcal_re
   String chunkSizeStr = json.readStringUntil('\r');
   json.read(); // Consume '\n'
 
-  StaticJsonDocument<8192> doc;
+  JsonDocument doc;
   DeserializationError error = deserializeJson(doc, json);
 
   if (error)

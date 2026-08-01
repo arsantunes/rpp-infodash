@@ -6,6 +6,7 @@
 inline Screen_EPD_EXT3 myScreen(eScreen_EPD_741_JS_0B, boardRaspberryPiPico_RP2040);
 inline uint16_t SCREEN_WIDTH = 800;
 inline uint16_t SCREEN_HEIGTH = 480;
+inline constexpr uint8_t PIN_UPDATE_STATUS = 0;
 
 // SEN5X sensor calibration
 inline constexpr float SEN5X_TEMP_OFFSET_FAHRENHEIT = 0.0f;
