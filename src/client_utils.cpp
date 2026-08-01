@@ -25,8 +25,6 @@
 #include <HTTPClient.h>
 #include <time.h>
 #include <WiFi.h>
-#include <WiFiUdp.h>
-#include <NTPClient.h>
 #include <WiFiClientSecure.h>
 
 // additional libraries
@@ -36,80 +34,6 @@
 #include "config.h"
 #include "api_response.h"
 #include "client_utils.h"
-#include "config.h"
-
-// NTP setup
-WiFiUDP ntpUDP;
-NTPClient timeClient(ntpUDP, "pool.ntp.org", UTC_IN_SECONDS, 600000); // Update every 10 minutes
-
-/* Power-on and connect WiFi.
- * Takes int parameter to store WiFi RSSI, or “Received Signal Strength
- * Indicator"
- *
- * Returns WiFi status.
- */
-wl_status_t startWiFi(int &wifiRSSI)
-{
-  WiFi.mode(WIFI_STA);
-  Serial.printf("%s '%s'", "Connecting to: ", WIFI_SSID);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-
-  // timeout if WiFi does not connect in WIFI_TIMEOUT ms from now
-  unsigned long timeout = millis() + 30000;
-  uint8_t connection_status = WiFi.status();
-
-  while ((connection_status != WL_CONNECTED) && (millis() < timeout))
-  {
-    Serial.print(".");
-    delay(500);
-    connection_status = WiFi.status();
-  }
-  Serial.println();
-
-  if (connection_status == WL_CONNECTED)
-  {
-    wifiRSSI = WiFi.RSSI(); // get WiFi signal strength now, because the WiFi
-                            // will be turned off to save power!
-    Serial.println("IP: " + WiFi.localIP().toString());
-  }
-  else
-  {
-    Serial.printf("%s '%s'\n", "COULD_NOT_CONNECT_TO: ", WIFI_SSID);
-    return WL_CONNECT_FAILED;
-  }
-  return WL_CONNECTED;
-} // startWiFi
-
-/* Disconnect and power-off WiFi.
- */
-void killWiFi()
-{
-  WiFi.disconnect();
-  WiFi.mode(WIFI_OFF);
-} // killWiFi
-
-/* Prints the local time to serial monitor.
- *
- * Returns true if getting local time was a success, otherwise false.
- */
-bool updateLocalTime(tm *timeInfo)
-{
-  // Sync time with NTP server
-  timeClient.update();
-
-  // Check if NTP client has valid time
-  if (!timeClient.isTimeSet())
-  {
-    Serial.println("Failed to update time from NTP. " + timeClient.getFormattedTime());
-    return false;
-  }
-
-  // Convert epoch time to struct tm
-  time_t rawTime = timeClient.getEpochTime();
-  gmtime_r(&rawTime, timeInfo); // Use gmtime_r for thread-safe conversion
-
-  return true;
-} // printLocalTime
 
 /* Perform an HTTP GET request to OpenWeatherMap's "One Call" API
  * If data is received, it will be parsed and stored in the global variable
@@ -279,13 +203,13 @@ int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
   return httpResponse;
 } // getStoicQuote
 
-int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response)
+int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response, time_t currentTime)
 {
   // Get the current time in RFC3339 format
-  time_t rawTime = timeClient.getEpochTime();
-  struct tm *ptm = gmtime(&rawTime);
+  struct tm timeInfo;
+  gmtime_r(&currentTime, &timeInfo);
   char timeMin[25];
-  strftime(timeMin, sizeof(timeMin), "%Y-%m-%dT%H:%M:%SZ", ptm);
+  strftime(timeMin, sizeof(timeMin), "%Y-%m-%dT%H:%M:%SZ", &timeInfo);
 
   String uri = "/calendar/v3/calendars/" + GC_CALENDAR + "/events?key=" + GC_APIKEY + "&maxResults=2&orderBy=startTime&singleEvents=true&timeMin=" + timeMin;
 

@@ -3,7 +3,9 @@
 #include <cstdint>
 #include <WiFi.h>
 
+#include "clock_service.h"
 #include "dashboard_state.h"
+#include "network_manager.h"
 #include "sensor_manager.h"
 
 struct DashboardRefreshResult
@@ -37,6 +39,8 @@ private:
   void recordRefreshAttempt();
 
   WiFiClientSecure client_;
+  NetworkManager networkManager_;
+  ClockService clockService_;
   SensorManager sensorManager_;
   DashboardState state_;
   DashboardRefreshResult lastRefreshResult_;

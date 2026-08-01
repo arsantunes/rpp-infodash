@@ -17,8 +17,10 @@ void DashboardApp::init()
 {
   Serial.begin(115200);
   initLed();
+  clockService_.begin();
   sensorManager_.initSensor();
-  wl_status_t wifiStatus = startWiFi(state_.wifiRssi);
+  wl_status_t wifiStatus = networkManager_.connect();
+  state_.wifiRssi = networkManager_.rssi();
   initDisplay();
   client_.setInsecure();
 
@@ -42,7 +44,7 @@ void DashboardApp::tick()
   digitalWrite(PIN_LED, LOW);
   delay(500);
 
-  updateLocalTime(&state_.currentTime);
+  clockService_.update(state_.currentTime);
   bool isNewDay = state_.lastSuccessfulUpdateTime.tm_mday != state_.currentTime.tm_mday;
   bool isUpdateHourWindow = state_.currentTime.tm_hour >= 6 && state_.currentTime.tm_hour <= 22;
   bool needsHourlyUpdate = state_.lastSuccessfulUpdateTime.tm_hour < state_.currentTime.tm_hour || isNewDay;
@@ -51,13 +53,13 @@ void DashboardApp::tick()
   {
     recordRefreshAttempt();
 
-    if (WiFi.status() != WL_CONNECTED)
+    if (!networkManager_.isConnected())
     {
-      state_.wifiRssi = 0;
-      startWiFi(state_.wifiRssi);
+      networkManager_.connect();
+      state_.wifiRssi = networkManager_.rssi();
     }
 
-    if (WiFi.status() == WL_CONNECTED)
+    if (networkManager_.isConnected())
     {
       digitalWrite(0, HIGH);
       lastRefreshResult_ = fetchInfo(isNewDay);
@@ -93,14 +95,15 @@ void DashboardApp::updateDisplay()
 DashboardRefreshResult DashboardApp::fetchInfo(bool complete)
 {
   DashboardRefreshResult result;
-  result.wifiConnected = WiFi.status() == WL_CONNECTED;
-  result.timeUpdated = updateLocalTime(&state_.currentTime);
+  result.wifiConnected = networkManager_.isConnected();
+  result.timeUpdated = clockService_.update(state_.currentTime);
   result.weatherStatus = getOWMonecall(client_, state_.weather);
   result.optionalContentRequested = complete;
   if (complete)
   {
     result.quoteStatus = getStoicQuote(client_, state_.quote);
-    result.calendarStatus = getNextEvents(client_, state_.calendar);
+    result.calendarStatus = getNextEvents(client_, state_.calendar,
+                                          clockService_.epochTime());
   }
   result.commuteToDestination1Status =
       getGoogleMapsDistance(client_, GM_HOME, GM_DEST_1, state_.commuteToDestination1);

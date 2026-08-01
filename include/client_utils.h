@@ -24,17 +24,14 @@
 #define __CLIENT_UTILS_H__
 
 #include <Arduino.h>
-#include "api_response.h"
-#include "config.h"
-#include <WiFiClient.h>
-// #include <WiFiClientSecure.h>
+#include <ctime>
+#include <WiFi.h>
 
-wl_status_t startWiFi(int &wifiRSSI);
-void killWiFi();
-bool updateLocalTime(tm *timeInfo);
+#include "api_response.h"
+
 int getOWMonecall(WiFiClientSecure &client, owm_resp_onecall_t &r);
 int getGoogleMapsDistance(WiFiClientSecure &client, const String &origin, const String &destination, gmaps_resp_t &r);
 int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote);
-int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response);
+int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response, time_t currentTime);
 
 #endif

@@ -7,6 +7,9 @@ inline Screen_EPD_EXT3 myScreen(eScreen_EPD_741_JS_0B, boardRaspberryPiPico_RP20
 inline uint16_t SCREEN_WIDTH = 800;
 inline uint16_t SCREEN_HEIGTH = 480;
 
+// SEN5X sensor calibration
+inline constexpr float SEN5X_TEMP_OFFSET_FAHRENHEIT = 0.0f;
+
 // Wifi credentials
 inline const char *WIFI_SSID = "your_wifi_ssid";
 inline const char *WIFI_PASSWORD = "your_wifi_password";

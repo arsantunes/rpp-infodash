@@ -21,6 +21,8 @@
 #include <SensirionI2CSen5x.h>
 #include <Wire.h>
 
+#include "config.h"
+
 SensorManager::SensorManager() {}
 
 void SensorManager::initSensor()
@@ -28,7 +30,7 @@ void SensorManager::initSensor()
     Wire.begin();
     sen5x.begin(Wire);
     sen5x.deviceReset();
-    float tempOffset = 0.0;
+    const float tempOffset = SEN5X_TEMP_OFFSET_FAHRENHEIT * 5.0f / 9.0f;
     sen5x.setTemperatureOffsetSimple(tempOffset);
     sen5x.startMeasurement();
 }
