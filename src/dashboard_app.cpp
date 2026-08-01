@@ -1,11 +1,17 @@
 #include "dashboard_app.h"
 
 #include <Arduino.h>
+#include <HTTPClient.h>
 
 #include "client_utils.h"
 #include "config.h"
 #include "display_helper.h"
 #include "renderer.h"
+
+bool DashboardRefreshResult::essentialDataSucceeded() const
+{
+  return wifiConnected && timeUpdated && weatherStatus == HTTP_CODE_OK;
+}
 
 void DashboardApp::init()
 {
@@ -16,13 +22,17 @@ void DashboardApp::init()
   initDisplay();
   client_.setInsecure();
 
+  recordRefreshAttempt();
+  lastRefreshResult_.wifiConnected = wifiStatus == WL_CONNECTED;
   if (wifiStatus == WL_CONNECTED)
   {
-    fetchInfo(true);
+    lastRefreshResult_ = fetchInfo(true);
+    if (lastRefreshResult_.essentialDataSucceeded())
+    {
+      state_.lastSuccessfulUpdateTime = state_.currentTime;
+    }
   }
   updateDisplay();
-
-  state_.lastUpdateTime = state_.currentTime;
 }
 
 void DashboardApp::tick()
@@ -33,12 +43,14 @@ void DashboardApp::tick()
   delay(500);
 
   updateLocalTime(&state_.currentTime);
-  bool isNewDay = state_.lastUpdateTime.tm_mday != state_.currentTime.tm_mday;
+  bool isNewDay = state_.lastSuccessfulUpdateTime.tm_mday != state_.currentTime.tm_mday;
   bool isUpdateHourWindow = state_.currentTime.tm_hour >= 6 && state_.currentTime.tm_hour <= 22;
-  bool needsHourlyUpdate = state_.lastUpdateTime.tm_hour < state_.currentTime.tm_hour || isNewDay;
+  bool needsHourlyUpdate = state_.lastSuccessfulUpdateTime.tm_hour < state_.currentTime.tm_hour || isNewDay;
 
-  if (isUpdateHourWindow && needsHourlyUpdate)
+  if (isUpdateHourWindow && needsHourlyUpdate && refreshRetryDue())
   {
+    recordRefreshAttempt();
+
     if (WiFi.status() != WL_CONNECTED)
     {
       state_.wifiRssi = 0;
@@ -48,11 +60,14 @@ void DashboardApp::tick()
     if (WiFi.status() == WL_CONNECTED)
     {
       digitalWrite(0, HIGH);
-      fetchInfo(isNewDay);
+      lastRefreshResult_ = fetchInfo(isNewDay);
+      if (lastRefreshResult_.essentialDataSucceeded())
+      {
+        state_.lastSuccessfulUpdateTime = state_.currentTime;
+      }
     }
 
     updateDisplay();
-    state_.lastUpdateTime = state_.currentTime;
   }
 }
 
@@ -75,16 +90,35 @@ void DashboardApp::updateDisplay()
   myScreen.flush();
 }
 
-void DashboardApp::fetchInfo(bool complete)
+DashboardRefreshResult DashboardApp::fetchInfo(bool complete)
 {
-  updateLocalTime(&state_.currentTime);
-  getOWMonecall(client_, state_.weather);
+  DashboardRefreshResult result;
+  result.wifiConnected = WiFi.status() == WL_CONNECTED;
+  result.timeUpdated = updateLocalTime(&state_.currentTime);
+  result.weatherStatus = getOWMonecall(client_, state_.weather);
+  result.optionalContentRequested = complete;
   if (complete)
   {
-    getStoicQuote(client_, state_.quote);
-    getNextEvents(client_, state_.calendar);
+    result.quoteStatus = getStoicQuote(client_, state_.quote);
+    result.calendarStatus = getNextEvents(client_, state_.calendar);
   }
-  getGoogleMapsDistance(client_, GM_HOME, GM_DEST_1, state_.commuteToDestination1);
-  getGoogleMapsDistance(client_, GM_HOME, GM_DEST_2, state_.commuteToDestination2);
-  sensorManager_.readMeasuredValues(state_.indoor);
+  result.commuteToDestination1Status =
+      getGoogleMapsDistance(client_, GM_HOME, GM_DEST_1, state_.commuteToDestination1);
+  result.commuteToDestination2Status =
+      getGoogleMapsDistance(client_, GM_HOME, GM_DEST_2, state_.commuteToDestination2);
+  result.sensorStatus = sensorManager_.readMeasuredValues(state_.indoor);
+  return result;
+}
+
+bool DashboardApp::refreshRetryDue() const
+{
+  return !hasAttemptedRefresh_ ||
+         millis() - lastRefreshAttemptMs_ >= REFRESH_RETRY_INTERVAL_MS;
+}
+
+void DashboardApp::recordRefreshAttempt()
+{
+  lastRefreshResult_ = DashboardRefreshResult{};
+  lastRefreshAttemptMs_ = millis();
+  hasAttemptedRefresh_ = true;
 }

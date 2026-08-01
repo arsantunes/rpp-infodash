@@ -16,5 +16,5 @@ struct DashboardState
 
     int wifiRssi = 0;
     tm currentTime = {};
-    tm lastUpdateTime = {};
+    tm lastSuccessfulUpdateTime = {};
 };
