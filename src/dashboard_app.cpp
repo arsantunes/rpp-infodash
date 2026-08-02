@@ -1,21 +1,16 @@
 #include "dashboard_app.h"
 
 #include <Arduino.h>
-#include <HTTPClient.h>
 
 #include "client_utils.h"
 #include "config.h"
 #include "display_helper.h"
 #include "renderer.h"
 
-bool DashboardRefreshResult::essentialDataSucceeded() const
-{
-  return wifiConnected && timeUpdated && weatherStatus == HTTP_CODE_OK;
-}
-
 void DashboardApp::init()
 {
-  Serial.begin(115200);
+  serialConsole_.begin();
+  serialConsole_.info("app", "starting dashboard");
   initLed();
   clockService_.begin();
   sensorManager_.initSensor();
@@ -35,6 +30,7 @@ void DashboardApp::init()
     }
   }
   updateDisplay();
+  serialConsole_.tick(state_, lastRefreshResult_, networkManager_);
 }
 
 void DashboardApp::tick()
@@ -71,6 +67,8 @@ void DashboardApp::tick()
 
     updateDisplay();
   }
+
+  serialConsole_.tick(state_, lastRefreshResult_, networkManager_);
 }
 
 void DashboardApp::initLed()
@@ -95,6 +93,8 @@ void DashboardApp::updateDisplay()
 DashboardRefreshResult DashboardApp::fetchInfo(bool complete)
 {
   DashboardRefreshResult result;
+  result.attempted = true;
+  result.attemptedAtMs = lastRefreshAttemptMs_;
   result.wifiConnected = networkManager_.isConnected();
   result.timeUpdated = clockService_.update(state_.currentTime);
   result.weatherStatus = getOWMonecall(client_, state_.weather);
@@ -123,5 +123,7 @@ void DashboardApp::recordRefreshAttempt()
 {
   lastRefreshResult_ = DashboardRefreshResult{};
   lastRefreshAttemptMs_ = millis();
+  lastRefreshResult_.attempted = true;
+  lastRefreshResult_.attemptedAtMs = lastRefreshAttemptMs_;
   hasAttemptedRefresh_ = true;
 }

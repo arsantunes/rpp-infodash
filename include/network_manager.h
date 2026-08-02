@@ -9,6 +9,7 @@ public:
   void disconnect();
   bool isConnected() const;
   int rssi() const;
+  String ipAddress() const;
 
 private:
   int wifiRssi_ = 0;

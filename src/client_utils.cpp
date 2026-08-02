@@ -53,8 +53,7 @@ int getOWMonecall(WiFiClientSecure &client, owm_resp_onecall_t &r)
   uri += ",alerts";
 #endif
 
-  Serial.print("Attempting HTTP request: ");
-  Serial.println(": " + uri);
+  Serial.println("[weather] requesting current conditions");
   int httpResponse = 0;
   while (!rxSuccess && attempts < 3)
   {
@@ -96,8 +95,7 @@ int getGoogleMapsDistance(WiFiClientSecure &client, const String &origin, const 
   String uri = "/maps/api/distancematrix/json?origins=" + origin + "&destinations=" + destination +
                "&mode=driving&key=" + GM_APIKEY + "&units=metric&departure_time=now";
 
-  Serial.print("Attempting HTTP request: ");
-  Serial.println(uri);
+  Serial.println("[commute] requesting travel time");
 
   int httpResponse = 0;
   while (!rxSuccess && attempts < 3)
@@ -185,7 +183,7 @@ int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
         quote.text = doc["text"].as<String>();
         quote.author = doc["author"].as<String>();
         rxSuccess = true;
-        Serial.println( quote.text + " " + quote.author);
+        Serial.println("[quote] received daily quote");
       }
       else
       {
@@ -213,8 +211,7 @@ int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response, time_t curren
 
   String uri = "/calendar/v3/calendars/" + GC_CALENDAR + "/events?key=" + GC_APIKEY + "&maxResults=2&orderBy=startTime&singleEvents=true&timeMin=" + timeMin;
 
-  Serial.print("Attempting Google Calendar request: ");
-  Serial.println(uri);
+  Serial.println("[calendar] requesting upcoming events");
 
   int attempts = 0;
   bool rxSuccess = false;
