@@ -48,7 +48,7 @@ bool NetworkManager::isConnected() const
 
 int NetworkManager::rssi() const
 {
-  return wifiRssi_;
+  return isConnected() ? WiFi.RSSI() : 0;
 }
 
 String NetworkManager::ipAddress() const

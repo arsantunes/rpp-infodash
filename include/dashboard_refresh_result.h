@@ -20,4 +20,10 @@ struct DashboardRefreshResult
   {
     return wifiConnected && timeUpdated && weatherStatus == 200;
   }
+
+  bool dailyContentSucceeded() const
+  {
+    return optionalContentRequested &&
+           (quoteStatus == 200 || calendarStatus == 200);
+  }
 };

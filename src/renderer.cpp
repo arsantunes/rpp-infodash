@@ -395,15 +395,16 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
 } // end drawForecast
 
 void drawDashboard(const stoic_quote_t &quote, const gcal_resp_t &gcResponse,
-                   int wifiRSSI, const tm &timeInfo)
+                   bool hasCachedDailyContent, int wifiRSSI,
+                   const tm &timeInfo)
 {
 
   uint16_t x = 330;
   uint16_t y = 237;
   drawLine(x - 10, y - 28, 0, SCREEN_HEIGTH - (y - 28) - 2, myColours.black);
 
-  // No Wifi draw the error indicator centered in the dashboard area
-  if (wifiRSSI == 0)
+  // Use the full dashboard error only until daily content has been cached.
+  if (wifiRSSI == 0 && !hasCachedDailyContent)
   {
     drawInvertedBitmap(x + ((SCREEN_WIDTH - 2 - x) - 196) / 2,
                        y + ((SCREEN_HEIGTH - 2 - y) - 196) / 2,
@@ -412,10 +413,16 @@ void drawDashboard(const stoic_quote_t &quote, const gcal_resp_t &gcResponse,
   }
 
   // Quote
-  setFont(&FONT_14pt8b);
-  uint16_t lines = drawMultiLnString(x, y, quote.text, LEFT, SCREEN_WIDTH - x - 10, 5, 30, myColours.black);
-  setFont(&FONT_8pt8b);
-  drawString(SCREEN_WIDTH - 3, y + 16 + (lines - 1) * 30, "- " + quote.author, RIGHT);
+  if (quote.text.length() > 0)
+  {
+    setFont(&FONT_14pt8b);
+    uint16_t lines = drawMultiLnString(x, y, quote.text, LEFT,
+                                       SCREEN_WIDTH - x - 10, 5, 30,
+                                       myColours.black);
+    setFont(&FONT_8pt8b);
+    drawString(SCREEN_WIDTH - 3, y + 16 + (lines - 1) * 30,
+               "- " + quote.author, RIGHT);
+  }
 
   // Events
   if (gcResponse.events.size() > 0) {

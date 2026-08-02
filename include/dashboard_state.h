@@ -14,6 +14,7 @@ struct DashboardState
     gcal_resp_t calendar;
     SensorData indoor;
 
+    bool hasCachedDailyContent = false;
     int wifiRssi = 0;
     tm currentTime = {};
     tm lastSuccessfulUpdateTime = {};

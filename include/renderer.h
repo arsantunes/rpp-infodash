@@ -55,6 +55,7 @@ void drawCurrentConditions(const owm_current_t &current,
 void drawLocationDate(const String &city, const tm &timeInfo);
 void drawForecast(const owm_daily_t *daily, tm timeInfo);
 void drawDashboard(const stoic_quote_t &quote, const gcal_resp_t &gcResponse,
-                   int wifiRSSI, const tm &timeInfo);
+                   bool hasCachedDailyContent, int wifiRSSI,
+                   const tm &timeInfo);
 
 #endif

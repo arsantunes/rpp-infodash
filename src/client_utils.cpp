@@ -217,7 +217,6 @@ int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response, time_t curren
   bool rxSuccess = false;
   DeserializationError jsonErr = {};
   int httpResponse = 0;
-  response = gcal_resp_t();
 
   while (!rxSuccess && attempts < 3)
   {
@@ -240,10 +239,12 @@ int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response, time_t curren
 
     if (httpResponse == HTTP_CODE_OK)
     {
-      jsonErr = deserializeGoogleCalendarResponse(http.getStream(), response);
+      gcal_resp_t parsedResponse;
+      jsonErr = deserializeGoogleCalendarResponse(http.getStream(), parsedResponse);
 
       if (!jsonErr)
       {
+        response = parsedResponse;
         rxSuccess = true;
       }
       else

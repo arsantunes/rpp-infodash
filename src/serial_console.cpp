@@ -154,12 +154,13 @@ void SerialConsole::printHeartbeat(const DashboardState &state,
   formatClockTime(state.currentTime, currentTime, sizeof(currentTime));
   formatUptime(uptime, sizeof(uptime));
 
-  Serial.printf("[%s] up=%s wifi=%s rssi=%d refresh=%s weather=%d sensor=%u\n",
+  Serial.printf("[%s] up=%s wifi=%s rssi=%d refresh=%s daily=%s weather=%d sensor=%u\n",
                 currentTime,
                 uptime,
                 network.isConnected() ? "connected" : "disconnected",
                 network.rssi(),
                 refreshStatus(refresh),
+                state.hasCachedDailyContent ? "cached" : "missing",
                 refresh.weatherStatus,
                 refresh.sensorStatus);
 }
@@ -202,6 +203,8 @@ void SerialConsole::printState(const DashboardState &state,
                 network.isConnected() ? "connected" : "disconnected");
   Serial.printf("%-22s %d dBm\n", "WiFi RSSI:", network.rssi());
   Serial.printf("%-22s %s\n", "IP address:", network.ipAddress().c_str());
+  Serial.printf("%-22s %s\n", "Daily content:",
+                state.hasCachedDailyContent ? "cached" : "missing");
   Serial.printf("%-22s %s\n", "Last successful:", lastSuccessfulUpdate);
 
   if (refresh.attempted)

@@ -79,13 +79,15 @@ void DashboardApp::initLed()
 
 void DashboardApp::updateDisplay()
 {
+  state_.wifiRssi = networkManager_.rssi();
   myScreen.clear();
   drawCurrentConditions(state_.weather.current, state_.weather.daily[0],
                         state_.commuteToDestination1, state_.commuteToDestination2,
                         state_.indoor);
   drawLocationDate(CITY_STRING, state_.currentTime);
   drawForecast(state_.weather.daily, state_.currentTime);
-  drawDashboard(state_.quote, state_.calendar, state_.wifiRssi,
+  drawDashboard(state_.quote, state_.calendar,
+                state_.hasCachedDailyContent, state_.wifiRssi,
                 state_.currentTime);
   myScreen.flush();
 }
@@ -104,6 +106,10 @@ DashboardRefreshResult DashboardApp::fetchInfo(bool complete)
     result.quoteStatus = getStoicQuote(client_, state_.quote);
     result.calendarStatus = getNextEvents(client_, state_.calendar,
                                           clockService_.epochTime());
+    if (result.dailyContentSucceeded())
+    {
+      state_.hasCachedDailyContent = true;
+    }
   }
   result.commuteToDestination1Status =
       getGoogleMapsDistance(client_, GM_HOME, GM_DEST_1, state_.commuteToDestination1);
