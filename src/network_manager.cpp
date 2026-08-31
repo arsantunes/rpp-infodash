@@ -1,3 +1,8 @@
+/*
+ * Copyright (C) 2024-2026 Arthur Antunes
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 #include "network_manager.h"
 
 #include <Arduino.h>

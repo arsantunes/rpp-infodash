@@ -1,23 +1,7 @@
-/* Display helper utilities for rpp-infodash.
- *
- * Current work:
- * Copyright (C) 2024-2025 Arthur Antunes
- *
- * Based on original work:
- * Copyright (C) 2022-2024  Luke Marzen
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/*
+ * Copyright (C) 2024-2026 Arthur Antunes
+ * Copyright (C) 2022-2024 Luke Marzen
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 #include <cmath>
@@ -33,6 +17,48 @@
 #include "icons/icons_48x48.h"
 #include "icons/icons_64x64.h"
 #include "icons/icons_196x196.h"
+
+namespace
+{
+WeatherIconId getWeatherIcon(int conditionId, bool isDay)
+{
+  if (conditionId >= 200 && conditionId < 300)
+  {
+    return WeatherIconId::Thunderstorm;
+  }
+  if ((conditionId >= 300 && conditionId < 600))
+  {
+    return WeatherIconId::Rain;
+  }
+  if (conditionId >= 600 && conditionId < 700)
+  {
+    return WeatherIconId::Snow;
+  }
+  if (conditionId >= 700 && conditionId < 800)
+  {
+    return WeatherIconId::Fog;
+  }
+  if (conditionId == 800)
+  {
+    return isDay ? WeatherIconId::ClearDay : WeatherIconId::ClearNight;
+  }
+  if (conditionId > 800 && conditionId < 900)
+  {
+    return WeatherIconId::Cloudy;
+  }
+  return WeatherIconId::Unknown;
+}
+} // namespace
+
+WeatherIconId getCurrentConditionsIcon(const owm_current_t &current)
+{
+  return getWeatherIcon(current.weather.id, current.weather.icon.endsWith("d"));
+}
+
+WeatherIconId getForecastIcon(const owm_daily_t &daily)
+{
+  return getWeatherIcon(daily.weather.id, true);
+}
 
 /* Returns 16x16 bitmap incidcating wifi status.
  */

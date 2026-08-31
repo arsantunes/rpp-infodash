@@ -1,10 +1,18 @@
+/*
+ * Copyright (C) 2024-2026 Arthur Antunes
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 #include "dashboard_app.h"
 
 #include <Arduino.h>
+#include <Units.h>
+#include <cmath>
 
 #include "client_utils.h"
 #include "config.h"
 #include "display_helper.h"
+#include "display_utils.h"
 #include "renderer.h"
 
 void DashboardApp::init()
@@ -17,6 +25,7 @@ void DashboardApp::init()
   wl_status_t wifiStatus = networkManager_.connect();
   state_.wifiRssi = networkManager_.rssi();
   initDisplay();
+  initDashboardView();
   client_.setInsecure();
 
   recordRefreshAttempt();
@@ -80,16 +89,24 @@ void DashboardApp::initLed()
 void DashboardApp::updateDisplay()
 {
   state_.wifiRssi = networkManager_.rssi();
-  myScreen.clear();
-  drawCurrentConditions(state_.weather.current, state_.weather.daily[0],
-                        state_.commuteToDestination1, state_.commuteToDestination2,
-                        state_.indoor);
-  drawLocationDate(CITY_STRING, state_.currentTime);
-  drawForecast(state_.weather.daily, state_.currentTime);
-  drawDashboard(state_.quote, state_.calendar,
-                state_.hasCachedDailyContent, state_.wifiRssi,
-                state_.currentTime);
-  myScreen.flush();
+
+  char date[48];
+  strftime(date, sizeof(date), "%A, %B %-d", &state_.currentTime);
+
+  const owm_current_t &current = state_.weather.current;
+  const owm_daily_t &tomorrow = state_.weather.daily[1];
+  DashboardViewData viewData = {
+      CITY_STRING.c_str(),
+      date,
+      current.weather.description.c_str(),
+      static_cast<int>(std::round(K_TO_F(current.temp))),
+      getCurrentConditionsIcon(current),
+      static_cast<int>(std::round(K_TO_F(tomorrow.temp.max))),
+      static_cast<int>(std::round(K_TO_F(tomorrow.temp.min))),
+      getForecastIcon(tomorrow)};
+
+  updateDashboardView(viewData);
+  refreshDisplay();
 }
 
 DashboardRefreshResult DashboardApp::fetchInfo(bool complete)

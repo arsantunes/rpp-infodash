@@ -1,83 +1,93 @@
-/* Display helper for rpp-infodash.
- *
- * Original work:
- * Copyright (C) 2024-2025 Arthur Antunes
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/*
+ * Copyright (C) 2024-2026 Arthur Antunes
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 #include "display_helper.h"
 
-// CustomGFX class implementation hidden from the user
-class CustomGFX : public Adafruit_GFX
-{
-public:
-    CustomGFX(uint16_t w, uint16_t h) : Adafruit_GFX(w, h) {}
+#include <Arduino.h>
+#include <lvgl.h>
 
-    void drawPixel(int16_t x, int16_t y, uint16_t color) override
-    {
-        if (x >= 0 && x < width() && y >= 0 && y < height())
-        {
-            myScreen.point(x, y, color); // Use your screen's method to draw a pixel
-        }
-    }
-};
+#include "config.h"
 
-CustomGFX gfx(SCREEN_WIDTH, SCREEN_HEIGTH);
-Adafruit_GFX &getDisplay()
+namespace
 {
-    return gfx;
+constexpr uint32_t LVGL_BUFFER_ROWS = 48;
+constexpr uint32_t LVGL_BUFFER_SIZE =
+    (800 * LVGL_BUFFER_ROWS / 8) + 8; // I1 pixels plus LVGL's palette
+
+alignas(4) uint8_t lvglDrawBuffer[LVGL_BUFFER_SIZE];
+lv_display_t *lvglDisplay = nullptr;
+
+void logHeap(const char *stage)
+{
+  Serial.printf("[display] %-19s free heap: %d bytes\n", stage,
+                rp2040.getFreeHeap());
 }
+
+uint32_t tickMilliseconds()
+{
+  return millis();
+}
+
+void flushToPervasive(lv_display_t *display, const lv_area_t *area,
+                      uint8_t *pixelMap)
+{
+  // LVGL prefixes indexed-color buffers with two 32-bit palette entries.
+  const uint8_t *pixels = pixelMap + 8;
+  const int32_t width = lv_area_get_width(area);
+  const int32_t height = lv_area_get_height(area);
+  const uint32_t stride = static_cast<uint32_t>((width + 7) / 8);
+
+  // refreshDisplay() clears Pervasive's framebuffer first, so white I1 pixels
+  // need no write. In LVGL I1, a cleared bit is black and a set bit is white.
+  for (int32_t y = 0; y < height; ++y)
+  {
+    const uint8_t *row = pixels + (static_cast<uint32_t>(y) * stride);
+    for (int32_t x = 0; x < width; ++x)
+    {
+      const bool isWhite = (row[x / 8] & (0x80u >> (x % 8))) != 0;
+      if (!isWhite)
+      {
+        myScreen.point(area->x1 + x, area->y1 + y, myColours.black);
+      }
+    }
+  }
+
+  lv_display_flush_ready(display);
+}
+} // namespace
 
 void initDisplay()
 {
-    myScreen.begin();
-    myScreen.clear();
-    myScreen.setOrientation(7);
+  logHeap("before Pervasive");
+  myScreen.begin();
+  myScreen.setOrientation(7);
+  myScreen.clear();
+  logHeap("after Pervasive");
+
+  lv_init();
+  lv_tick_set_cb(tickMilliseconds);
+
+  lvglDisplay = lv_display_create(SCREEN_WIDTH, SCREEN_HEIGTH);
+  lv_display_set_color_format(lvglDisplay, LV_COLOR_FORMAT_I1);
+  lv_display_set_buffers(lvglDisplay, lvglDrawBuffer, nullptr,
+                         sizeof(lvglDrawBuffer), LV_DISPLAY_RENDER_MODE_PARTIAL);
+  lv_display_set_flush_cb(lvglDisplay, flushToPervasive);
+  lv_display_set_antialiasing(lvglDisplay, false);
+
+  // E-paper updates are explicit. No LVGL refresh timer runs in the main loop.
+  lv_display_delete_refr_timer(lvglDisplay);
+  logHeap("after LVGL");
 }
 
-void drawInvertedBitmap(uint16_t x, uint16_t y, const unsigned char *bitmap, uint16_t width, uint16_t height, uint16_t color)
+void refreshDisplay()
 {
-    uint16_t byteWidth = (width + 7) / 8; // Calculate the byte width of the bitmap (rounded up)
-
-    for (uint16_t row = 0; row < height; row++)
-    {
-        for (uint16_t col = 0; col < width; col++)
-        {
-            // Check if the bit corresponding to (row, col) is set
-            if (!(bitmap[row * byteWidth + col / 8] & (128 >> (col % 8))))
-            {
-                myScreen.point(x + col, y + row, color); // Draw the pixel
-            }
-        }
-    }
-}
-
-void setFont(const GFXfont *f, uint8_t s)
-{
-    gfx.setTextSize(s);
-    gfx.setFont(f);
-}
-
-void drawText(uint16_t x, uint16_t y, const String &text, uint16_t color)
-{
-    gfx.setTextColor(color);
-    gfx.setCursor(x, y);
-    gfx.print(text);
-}
-
-void drawLine(uint16_t x0, uint16_t y0, uint16_t dx, uint16_t dy, uint16_t colour)
-{
-    myScreen.dLine(x0, y0, dx, dy, colour);
+  logHeap("before render");
+  myScreen.clear();
+  lv_obj_invalidate(lv_screen_active());
+  lv_refr_now(lvglDisplay);
+  logHeap("after render");
+  myScreen.flush();
+  logHeap("after e-paper flush");
 }

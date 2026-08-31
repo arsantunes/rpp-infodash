@@ -1,0 +1,12 @@
+Weather Icons
+Copyright (c) 2013-2017 Erik Flowers
+
+The Weather Icons font is licensed under the SIL Open Font License,
+Version 1.1. The complete license text is available at:
+https://openfontlicense.org/open-font-license-official-text/
+
+Project source:
+https://github.com/erikflowers/weather-icons
+
+The font data embedded in src/weather_icons_font.cpp is generated from:
+font/weathericons-regular-webfont.ttf
