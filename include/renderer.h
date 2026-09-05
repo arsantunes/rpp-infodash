@@ -22,6 +22,7 @@ enum class WeatherIconId : uint8_t
 
 struct DashboardViewData
 {
+  // Strings are borrowed for updateDashboardView(); LVGL copies their contents.
   const char *location;
   const char *date;
   const char *description;

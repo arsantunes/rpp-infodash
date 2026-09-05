@@ -6,7 +6,6 @@
 
 #include "renderer.h"
 
-#include <Arduino.h>
 #include <lvgl.h>
 
 #include "weather_icons_font.h"
@@ -23,11 +22,6 @@ lv_obj_t *temperatureLabel = nullptr;
 lv_obj_t *descriptionLabel = nullptr;
 lv_obj_t *forecastIconLabel = nullptr;
 lv_obj_t *forecastTemperatureLabel = nullptr;
-
-void logHeap(const char *stage)
-{
-  Serial.printf("[ui] %-24s free heap: %d bytes\n", stage, rp2040.getFreeHeap());
-}
 
 void makeTransparent(lv_obj_t *object)
 {
@@ -73,12 +67,16 @@ lv_obj_t *createLabel(lv_obj_t *parent, const lv_font_t *font)
 
 void initDashboardView()
 {
-  logHeap("before TinyTTF");
+  LV_LOG_USER("before TinyTTF");
   currentIconFont = lv_tiny_ttf_create_data_ex(
       weatherIconsTtf, weatherIconsTtfSize, 196, LV_FONT_KERNING_NONE, 1);
   forecastIconFont = lv_tiny_ttf_create_data_ex(
       weatherIconsTtf, weatherIconsTtfSize, 64, LV_FONT_KERNING_NONE, 1);
-  logHeap("after TinyTTF");
+  LV_LOG_USER("after TinyTTF");
+  if (currentIconFont == nullptr || forecastIconFont == nullptr)
+  {
+    LV_LOG_ERROR("Weather font allocation failed; using '?' for missing icons");
+  }
 
   lv_obj_t *screen = lv_screen_active();
   lv_obj_set_style_bg_color(screen, lv_color_white(), 0);
@@ -103,6 +101,9 @@ void initDashboardView()
 
   locationLabel = createLabel(header, &lv_font_montserrat_20);
   dateLabel = createLabel(header, &lv_font_montserrat_20);
+  lv_obj_set_flex_grow(locationLabel, 1);
+  lv_obj_set_height(locationLabel, lv_font_montserrat_20.line_height);
+  lv_label_set_long_mode(locationLabel, LV_LABEL_LONG_MODE_DOTS);
 
   currentIconLabel = createLabel(
       screen, currentIconFont != nullptr ? currentIconFont : &lv_font_montserrat_48);
@@ -120,6 +121,9 @@ void initDashboardView()
 
   temperatureLabel = createLabel(conditions, &lv_font_montserrat_48);
   descriptionLabel = createLabel(conditions, &lv_font_montserrat_20);
+  lv_obj_set_width(descriptionLabel, LV_PCT(100));
+  lv_obj_set_style_max_height(descriptionLabel, 160, 0);
+  lv_label_set_long_mode(descriptionLabel, LV_LABEL_LONG_MODE_DOTS);
   lv_obj_set_style_text_align(descriptionLabel, LV_TEXT_ALIGN_CENTER, 0);
 
   lv_obj_t *forecast = lv_obj_create(screen);
@@ -141,7 +145,7 @@ void initDashboardView()
       "Location", "Date", "Waiting for weather", 0, WeatherIconId::Unknown,
       0, 0, WeatherIconId::Unknown};
   updateDashboardView(placeholder);
-  logHeap("after UI creation");
+  LV_LOG_USER("after UI creation");
 }
 
 void updateDashboardView(const DashboardViewData &data)

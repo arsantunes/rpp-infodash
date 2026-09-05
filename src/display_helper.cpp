@@ -30,6 +30,13 @@ uint32_t tickMilliseconds()
   return millis();
 }
 
+void logLvgl(lv_log_level_t level, const char *message)
+{
+  (void)level;
+  Serial.print(message);
+  logHeap("LVGL diagnostic");
+}
+
 void flushToPervasive(lv_display_t *display, const lv_area_t *area,
                       uint8_t *pixelMap)
 {
@@ -67,6 +74,7 @@ void initDisplay()
   logHeap("after Pervasive");
 
   lv_init();
+  lv_log_register_print_cb(logLvgl);
   lv_tick_set_cb(tickMilliseconds);
 
   lvglDisplay = lv_display_create(SCREEN_WIDTH, SCREEN_HEIGTH);
@@ -74,7 +82,6 @@ void initDisplay()
   lv_display_set_buffers(lvglDisplay, lvglDrawBuffer, nullptr,
                          sizeof(lvglDrawBuffer), LV_DISPLAY_RENDER_MODE_PARTIAL);
   lv_display_set_flush_cb(lvglDisplay, flushToPervasive);
-  lv_display_set_antialiasing(lvglDisplay, false);
 
   // E-paper updates are explicit. No LVGL refresh timer runs in the main loop.
   lv_display_delete_refr_timer(lvglDisplay);
