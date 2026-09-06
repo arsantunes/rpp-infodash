@@ -142,13 +142,11 @@ void measurement(lv_obj_t *object, float value, const char *suffix, int precisio
 
 void initDashboardView()
 {
-  LV_LOG_USER("before TinyTTF");
   // Sun/moon and wind variants are wider than the basic glyphs. These sizes
   // fit the existing weather cells without scaling or another font asset.
   currentFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 160, LV_FONT_KERNING_NONE, 1);
   forecastFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 48, LV_FONT_KERNING_NONE, 1);
   metricFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 36, LV_FONT_KERNING_NONE, 1);
-  LV_LOG_USER("after TinyTTF");
   if (!currentFont || !forecastFont || !metricFont) LV_LOG_ERROR("Weather font allocation failed");
 
   lv_obj_t *screen = lv_screen_active();
@@ -260,7 +258,6 @@ void initDashboardView()
   cell(footer, 1, 3);
   lv_obj_set_style_text_align(footer, LV_TEXT_ALIGN_RIGHT, 0);
   updateDashboardView(DashboardViewData{});
-  LV_LOG_USER("after UI creation");
 }
 
 void updateDashboardView(const DashboardViewData &data)

@@ -19,12 +19,6 @@ constexpr uint32_t LVGL_BUFFER_SIZE =
 alignas(4) uint8_t lvglDrawBuffer[LVGL_BUFFER_SIZE];
 lv_display_t *lvglDisplay = nullptr;
 
-void logHeap(const char *stage)
-{
-  Serial.printf("[display] %-19s free heap: %d bytes\n", stage,
-                rp2040.getFreeHeap());
-}
-
 uint32_t tickMilliseconds()
 {
   return millis();
@@ -34,7 +28,6 @@ void logLvgl(lv_log_level_t level, const char *message)
 {
   (void)level;
   Serial.print(message);
-  logHeap("LVGL diagnostic");
 }
 
 void flushToPervasive(lv_display_t *display, const lv_area_t *area,
@@ -67,11 +60,9 @@ void flushToPervasive(lv_display_t *display, const lv_area_t *area,
 
 void initDisplay()
 {
-  logHeap("before Pervasive");
   myScreen.begin();
   myScreen.setOrientation(7);
   myScreen.clear();
-  logHeap("after Pervasive");
 
   lv_init();
   lv_log_register_print_cb(logLvgl);
@@ -85,16 +76,13 @@ void initDisplay()
 
   // E-paper updates are explicit. No LVGL refresh timer runs in the main loop.
   lv_display_delete_refr_timer(lvglDisplay);
-  logHeap("after LVGL");
+  Serial.println("[display] LVGL I1 display initialized");
 }
 
 void refreshDisplay()
 {
-  logHeap("before render");
   myScreen.clear();
   lv_obj_invalidate(lv_screen_active());
   lv_refr_now(lvglDisplay);
-  logHeap("after render");
   myScreen.flush();
-  logHeap("after e-paper flush");
 }
