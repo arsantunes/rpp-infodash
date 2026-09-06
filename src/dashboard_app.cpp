@@ -54,7 +54,7 @@ void DashboardApp::tick()
   bool isUpdateHourWindow = state_.currentTime.tm_hour >= 6 && state_.currentTime.tm_hour <= 22;
   bool needsHourlyUpdate = state_.lastSuccessfulUpdateTime.tm_hour < state_.currentTime.tm_hour || isNewDay;
 
-  if (isUpdateHourWindow && needsHourlyUpdate && refreshRetryDue())
+  if ((state_.weather.current.dt <= 0 || (isUpdateHourWindow && needsHourlyUpdate)) && refreshRetryDue())
   {
     recordRefreshAttempt();
 
@@ -67,7 +67,7 @@ void DashboardApp::tick()
     if (networkManager_.isConnected())
     {
       digitalWrite(PIN_UPDATE_STATUS, HIGH);
-      lastRefreshResult_ = fetchInfo(isNewDay);
+      lastRefreshResult_ = fetchInfo(isNewDay || !state_.hasCalendarResponse || state_.quote.text.length() == 0);
       if (lastRefreshResult_.essentialDataSucceeded())
       {
         state_.lastSuccessfulUpdateTime = state_.currentTime;
@@ -76,6 +76,9 @@ void DashboardApp::tick()
 
     updateDisplay();
   }
+
+  // Refresh once when connectivity changes, retaining the existing content.
+  if (networkManager_.isConnected() != displayedConnected_) updateDisplay();
 
   serialConsole_.tick(state_, lastRefreshResult_, networkManager_);
 }
@@ -125,6 +128,10 @@ void DashboardApp::updateDisplay()
   view.date = date;
   view.updatedAt = updated;
   view.connected = networkManager_.isConnected();
+  displayedConnected_ = view.connected;
+  view.weatherAvailable = state_.weather.current.dt > 0;
+  view.calendarAvailable = state_.hasCalendarResponse;
+  view.weatherStale = view.weatherAvailable && lastRefreshResult_.weatherStatus != 200;
   view.hasCachedContent = state_.weather.current.dt > 0 || state_.hasCachedDailyContent;
 
   const auto &current = state_.weather.current;
@@ -133,9 +140,10 @@ void DashboardApp::updateDisplay()
     view.description = current.weather.description.c_str();
     view.currentTemperatureF = fahrenheit(current.temp);
     view.feelsLikeF = fahrenheit(current.feels_like);
-    view.currentIcon = getCurrentConditionsIcon(current);
-    view.windMph = current.wind_speed * 2.2369363f;
-    view.outdoorHumidity = current.humidity;
+    view.currentIcon = getCurrentConditionsIcon(current, state_.weather.daily[0]);
+    view.windMph = current.wind_speed >= 0 ? current.wind_speed * 2.2369363f : unavailableMeasurement;
+    view.outdoorHumidity = current.humidity >= 0 && current.humidity <= 100
+        ? current.humidity : unavailableMeasurement;
     weatherTime(sunrise, sizeof(sunrise), "%H:%M", current.sunrise, state_.weather.timezone_offset);
     weatherTime(sunset, sizeof(sunset), "%H:%M", current.sunset, state_.weather.timezone_offset);
     view.sunrise = sunrise;
@@ -183,6 +191,7 @@ DashboardRefreshResult DashboardApp::fetchInfo(bool complete)
     result.quoteStatus = getStoicQuote(client_, state_.quote);
     result.calendarStatus = getNextEvents(client_, state_.calendar,
                                           clockService_.epochTime());
+    if (result.calendarStatus == 200) state_.hasCalendarResponse = true;
     if (result.dailyContentSucceeded())
     {
       state_.hasCachedDailyContent = true;

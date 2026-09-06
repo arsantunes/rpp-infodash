@@ -21,6 +21,7 @@ struct DashboardState
     bool hasIndoorReadings = false;
 
     bool hasCachedDailyContent = false;
+    bool hasCalendarResponse = false;
     int wifiRssi = 0;
     tm currentTime = {};
     tm lastSuccessfulUpdateTime = {};

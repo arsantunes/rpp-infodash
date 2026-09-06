@@ -39,4 +39,5 @@ private:
   DashboardRefreshResult lastRefreshResult_;
   uint32_t lastRefreshAttemptMs_ = 0;
   bool hasAttemptedRefresh_ = false;
+  bool displayedConnected_ = false;
 };

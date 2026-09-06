@@ -162,6 +162,8 @@ int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
       JsonDocument doc;
       jsonErr = deserializeJson(doc, http.getStream());
 
+      if (!jsonErr && (!doc["text"].is<String>() || doc["text"].as<String>().length() == 0))
+        jsonErr = DeserializationError::InvalidInput;
       if (!jsonErr)
       {
         quote.text = doc["text"].as<String>();

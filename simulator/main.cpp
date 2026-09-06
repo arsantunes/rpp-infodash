@@ -14,7 +14,7 @@ int main(int argc, char **argv)
 {
   if (argc > 2)
   {
-    std::fprintf(stderr, "Usage: dashboard_preview [normal|storm|long-text|offline|missing-calendar]\n");
+    std::fprintf(stderr, "Usage: dashboard_preview [normal|storm|long-text|offline|offline-startup|missing-weather|missing-calendar|empty-calendar|missing-quote|night|wind|unknown]\n");
     return 2;
   }
   const char *scenario = argc > 1 ? argv[1] : "normal";
@@ -25,7 +25,7 @@ int main(int argc, char **argv)
   data.currentTemperatureF = 60;
   data.feelsLikeF = 59;
   data.currentIcon = WeatherIconId::Fog;
-  data.forecast[0] = {"Mon", 72, 59, WeatherIconId::Cloudy};
+  data.forecast[0] = {"Mon", 72, 59, WeatherIconId::DayCloudy};
   data.forecast[1] = {"Tue", 79, 59, WeatherIconId::ClearDay};
   data.forecast[2] = {"Wed", 70, 57, WeatherIconId::ClearDay};
   data.forecast[3] = {"Thu", 63, 50, WeatherIconId::Rain};
@@ -50,12 +50,14 @@ int main(int argc, char **argv)
   data.updatedAt = "20:28:45";
   data.connected = true;
   data.hasCachedContent = true;
+  data.weatherAvailable = true;
+  data.calendarAvailable = true;
 
   if (std::strcmp(scenario, "storm") == 0)
   {
     data.description = "Thunderstorms with heavy rain";
     data.currentTemperatureF = 64;
-    data.currentIcon = WeatherIconId::Thunderstorm;
+    data.currentIcon = classifyWeather(211, true, false, 30, 10, 15);
     data.windMph = 48;
     data.forecast[0] = {"Mon", 68, 52, WeatherIconId::Rain};
     data.forecast[1].icon = WeatherIconId::Snow;
@@ -80,14 +82,64 @@ int main(int argc, char **argv)
   {
     data.connected = false;
   }
-  else if (std::strcmp(scenario, "missing-calendar") == 0)
+  else if (std::strcmp(scenario, "offline-startup") == 0)
+  {
+    data = {};
+    data.location = "Houston, TX";
+  }
+  else if (std::strcmp(scenario, "missing-weather") == 0)
+  {
+    data.weatherAvailable = false;
+    data.currentTemperatureF = data.feelsLikeF = unavailableMeasurement;
+    data.description = "";
+    data.sunrise = data.sunset = "";
+    data.windMph = data.outdoorHumidity = unavailableMeasurement;
+    for (auto &day : data.forecast) day = {};
+    data.updatedAt = "";
+  }
+  else if (std::strcmp(scenario, "night") == 0)
+  {
+    data.currentIcon = classifyWeather(802, false, true, 30, 2, 3);
+    data.description = "Partly cloudy night";
+    data.forecast[0].icon = classifyWeather(800, false, true, 0, 0, 0);
+    data.forecast[1].icon = classifyWeather(800, false, false, 0, 0, 0);
+    data.forecast[2].icon = classifyWeather(501, false, true, 30, 2, 3);
+    data.forecast[3].icon = classifyWeather(741, false, true, 30, 2, 3);
+    data.forecast[4].icon = classifyWeather(611, true, false, 90, 2, 3);
+  }
+  else if (std::strcmp(scenario, "wind") == 0)
+  {
+    data.currentIcon = classifyWeather(501, true, false, 90, 33, 42);
+    data.description = "Wind-driven rain";
+    data.windMph = 74;
+    const int ids[] = {800, 802, 601, 781, 751};
+    for (int i = 0; i < 5; ++i)
+      data.forecast[i].icon = classifyWeather(ids[i], true, false, 90, 33, 42);
+  }
+  else if (std::strcmp(scenario, "unknown") == 0)
+  {
+    data.currentIcon = classifyWeather(999, true, false, 0, 0, 0);
+    data.description = "";
+    data.forecast[0].icon = WeatherIconId::Unknown;
+  }
+  else if (std::strcmp(scenario, "missing-quote") == 0)
+  {
+    data.quote = data.quoteAuthor = "";
+  }
+  else if (std::strcmp(scenario, "empty-calendar") == 0)
   {
     data.events[0] = {};
     data.events[1] = {};
   }
+  else if (std::strcmp(scenario, "missing-calendar") == 0)
+  {
+    data.events[0] = {};
+    data.events[1] = {};
+    data.calendarAvailable = false;
+  }
   else if (std::strcmp(scenario, "normal") != 0)
   {
-    std::fprintf(stderr, "Usage: dashboard_preview [normal|storm|long-text|offline|missing-calendar]\n");
+    std::fprintf(stderr, "Usage: dashboard_preview [normal|storm|long-text|offline|offline-startup|missing-weather|missing-calendar|empty-calendar|missing-quote|night|wind|unknown]\n");
     return 2;
   }
   std::printf("Dashboard preview: %s (800x480)\n", scenario);

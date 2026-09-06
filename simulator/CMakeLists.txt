@@ -21,6 +21,7 @@ FetchContent_MakeAvailable(lvgl)
 
 add_executable(dashboard_preview
     main.cpp
+    ../src/weather_conditions.cpp
     ../src/renderer.cpp
     ../src/weather_icons_font.cpp
 )
@@ -32,4 +33,19 @@ if(MSVC)
     target_compile_options(lvgl PRIVATE /utf-8)
     target_compile_options(dashboard_preview PRIVATE /utf-8 /W4)
     target_compile_definitions(lvgl PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(weather_conditions_test ../tests/weather_conditions_test.cpp ../src/weather_conditions.cpp)
+    target_include_directories(weather_conditions_test PRIVATE ../include)
+    target_compile_features(weather_conditions_test PRIVATE cxx_std_17)
+    add_test(NAME weather_conditions COMMAND weather_conditions_test)
+
+    add_executable(renderer_state_test ../tests/renderer_state_test.cpp
+        ../src/renderer.cpp ../src/weather_icons_font.cpp)
+    target_include_directories(renderer_state_test PRIVATE ../include)
+    target_compile_features(renderer_state_test PRIVATE cxx_std_17)
+    target_link_libraries(renderer_state_test PRIVATE lvgl::lvgl user32 gdi32)
+    add_test(NAME renderer_states COMMAND renderer_state_test)
 endif()

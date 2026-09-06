@@ -8,10 +8,7 @@
 #include <cstdint>
 #include <limits>
 
-enum class WeatherIconId : uint8_t
-{
-  Unknown, ClearDay, ClearNight, Cloudy, Fog, Rain, Snow, Thunderstorm
-};
+#include "weather_conditions.h"
 
 constexpr float unavailableMeasurement = std::numeric_limits<float>::quiet_NaN();
 
@@ -55,6 +52,9 @@ struct DashboardViewData
   const char *quoteAuthor = "";
   CalendarEventViewData events[2];
   const char *updatedAt = "";
+  bool weatherAvailable = false;
+  bool calendarAvailable = false;
+  bool weatherStale = false;
   bool connected = false;
   bool hasCachedContent = false;
 };

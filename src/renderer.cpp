@@ -17,7 +17,7 @@ lv_obj_t *location, *date, *currentIcon, *temperature, *feelsLike, *description;
 lv_obj_t *quote, *author, *footer;
 lv_obj_t *metrics[10];
 struct ForecastWidgets { lv_obj_t *day, *icon, *temperature; } forecast[5];
-struct EventWidgets { lv_obj_t *when, *summary; } events[2];
+struct EventWidgets { lv_obj_t *when, *summary, *icon; } events[2];
 
 const char *textOr(const char *text, const char *fallback = "--")
 {
@@ -69,15 +69,59 @@ lv_obj_t *line(lv_obj_t *parent, const lv_font_t *font, int height, const char *
 
 const char *weatherGlyph(WeatherIconId icon)
 {
+  // Glyph mapping: erikflowers/weather-icons/css/weather-icons.css
   switch (icon)
   {
-  case WeatherIconId::ClearDay: return "\xEF\x80\x8D";
-  case WeatherIconId::ClearNight: return "\xEF\x80\xAE";
-  case WeatherIconId::Cloudy: return "\xEF\x80\x93";
-  case WeatherIconId::Fog: return "\xEF\x80\x94";
-  case WeatherIconId::Rain: return "\xEF\x80\x99";
-  case WeatherIconId::Snow: return "\xEF\x80\x9B";
+  case WeatherIconId::DayThunderstorm: return "\xEF\x80\x90";
+  case WeatherIconId::NightThunderstorm: return "\xEF\x80\xAD";
   case WeatherIconId::Thunderstorm: return "\xEF\x80\x9E";
+  case WeatherIconId::DayStormShowers: return "\xEF\x80\x8E";
+  case WeatherIconId::NightStormShowers: return "\xEF\x80\xAC";
+  case WeatherIconId::StormShowers: return "\xEF\x80\x9D";
+  case WeatherIconId::DayShowers: return "\xEF\x80\x89";
+  case WeatherIconId::NightShowers: return "\xEF\x80\xA9";
+  case WeatherIconId::Showers: return "\xEF\x80\x9A";
+  case WeatherIconId::DayRainWind: return "\xEF\x80\x87";
+  case WeatherIconId::DayRain: return "\xEF\x80\x88";
+  case WeatherIconId::NightRainWind: return "\xEF\x80\xA7";
+  case WeatherIconId::NightRain: return "\xEF\x80\xA8";
+  case WeatherIconId::RainWind: return "\xEF\x80\x98";
+  case WeatherIconId::Rain: return "\xEF\x80\x99";
+  case WeatherIconId::DayRainMix: return "\xEF\x80\x86";
+  case WeatherIconId::NightRainMix: return "\xEF\x80\xA6";
+  case WeatherIconId::RainMix: return "\xEF\x80\x97";
+  case WeatherIconId::DaySnowWind: return "\xEF\x81\xA5";
+  case WeatherIconId::DaySnow: return "\xEF\x80\x8A";
+  case WeatherIconId::NightSnowWind: return "\xEF\x81\xA7";
+  case WeatherIconId::NightSnow: return "\xEF\x80\xAA";
+  case WeatherIconId::SnowWind: return "\xEF\x81\xA4";
+  case WeatherIconId::Snow: return "\xEF\x80\x9B";
+  case WeatherIconId::DaySleet: return "\xEF\x82\xB2";
+  case WeatherIconId::NightSleet: return "\xEF\x82\xB4";
+  case WeatherIconId::Sleet: return "\xEF\x82\xB5";
+  case WeatherIconId::DayFog: return "\xEF\x80\x83";
+  case WeatherIconId::NightFog: return "\xEF\x81\x8A";
+  case WeatherIconId::Fog: return "\xEF\x80\x94";
+  case WeatherIconId::Smoke: return "\xEF\x81\xA2";
+  case WeatherIconId::DayHaze: return "\xEF\x82\xB6";
+  case WeatherIconId::Dust: return "\xEF\x81\xA3";
+  case WeatherIconId::Sandstorm: return "\xEF\x82\x82";
+  case WeatherIconId::Volcano: return "\xEF\x83\x88";
+  case WeatherIconId::CloudyGusts: return "\xEF\x80\x91";
+  case WeatherIconId::Tornado: return "\xEF\x81\x96";
+  case WeatherIconId::StrongWind: return "\xEF\x81\x90";
+  case WeatherIconId::ClearNight: return "\xEF\x80\xAE";
+  case WeatherIconId::Stars: return "\xEF\x81\xB7";
+  case WeatherIconId::ClearDay: return "\xEF\x80\x8D";
+  case WeatherIconId::NightPartlyCloudy: return "\xEF\x82\x81";
+  case WeatherIconId::DaySunnyOvercast: return "\xEF\x80\x8C";
+  case WeatherIconId::DayCloudyGusts: return "\xEF\x80\x80";
+  case WeatherIconId::NightCloudyGusts: return "\xEF\x80\xA2";
+  case WeatherIconId::NightCloudy: return "\xEF\x82\x86";
+  case WeatherIconId::Cloud: return "\xEF\x81\x81";
+  case WeatherIconId::DayCloudy: return "\xEF\x80\x82";
+  case WeatherIconId::Cloudy: return "\xEF\x80\x93";
+  case WeatherIconId::Unknown: return "\xEF\x81\xBB";
   default: return "\xEF\x81\xBB";
   }
 }
@@ -99,8 +143,10 @@ void measurement(lv_obj_t *object, float value, const char *suffix, int precisio
 void initDashboardView()
 {
   LV_LOG_USER("before TinyTTF");
-  currentFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 196, LV_FONT_KERNING_NONE, 1);
-  forecastFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 64, LV_FONT_KERNING_NONE, 1);
+  // Sun/moon and wind variants are wider than the basic glyphs. These sizes
+  // fit the existing weather cells without scaling or another font asset.
+  currentFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 160, LV_FONT_KERNING_NONE, 1);
+  forecastFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 48, LV_FONT_KERNING_NONE, 1);
   metricFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 36, LV_FONT_KERNING_NONE, 1);
   LV_LOG_USER("after TinyTTF");
   if (!currentFont || !forecastFont || !metricFont) LV_LOG_ERROR("Weather font allocation failed");
@@ -201,6 +247,7 @@ void initDashboardView()
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(row, 8, 0);
     auto *icon = label(row, &lv_font_montserrat_28, LV_SYMBOL_LIST);
+    event.icon = icon;
     lv_obj_set_width(icon, 30);
     auto *text = panel(row);
     lv_obj_set_size(text, 0, LV_PCT(100));
@@ -220,7 +267,7 @@ void updateDashboardView(const DashboardViewData &data)
 {
   lv_label_set_text(location, textOr(data.location, "Location"));
   lv_label_set_text(date, textOr(data.date, "Waiting for time"));
-  const char *glyph = weatherGlyph(data.currentIcon);
+  const char *glyph = weatherGlyph(data.weatherAvailable ? data.currentIcon : WeatherIconId::Unknown);
   lv_label_set_text(currentIcon, currentFont ? glyph : "?");
   if (currentFont)
   {
@@ -235,11 +282,13 @@ void updateDashboardView(const DashboardViewData &data)
       lv_obj_set_style_translate_y(currentIcon, currentFont->base_line + bounds.ofs_y + bounds.box_h / 2 - currentFont->line_height / 2, 0);
     }
   }
-  measurement(temperature, data.currentTemperatureF, "\xC2\xB0" "F");
+  measurement(temperature, data.weatherAvailable ? data.currentTemperatureF : unavailableMeasurement, "\xC2\xB0" "F");
   char value[24];
-  number(value, sizeof(value), data.feelsLikeF);
-  lv_label_set_text_fmt(feelsLike, "Feels like %s%s", value, std::isfinite(data.feelsLikeF) ? "\xC2\xB0" "F" : "");
-  lv_label_set_text(description, textOr(data.description, "Weather unavailable"));
+  number(value, sizeof(value), data.weatherAvailable ? data.feelsLikeF : unavailableMeasurement);
+  lv_label_set_text_fmt(feelsLike, "Feels like %s%s", value, data.weatherAvailable && std::isfinite(data.feelsLikeF) ? "\xC2\xB0" "F" : "");
+  lv_label_set_text(description, data.weatherAvailable
+      ? textOr(data.description, data.currentIcon == WeatherIconId::Unknown ? "Unknown weather" : "")
+      : "Weather unavailable");
   for (int i = 0; i < 5; ++i)
   {
     lv_label_set_text(forecast[i].day, textOr(data.forecast[i].day));
@@ -247,7 +296,9 @@ void updateDashboardView(const DashboardViewData &data)
     char high[24], low[24];
     number(high, sizeof(high), data.forecast[i].highF);
     number(low, sizeof(low), data.forecast[i].lowF);
-    lv_label_set_text_fmt(forecast[i].temperature, "%s\xC2\xB0 / %s\xC2\xB0", high, low);
+    lv_label_set_text_fmt(forecast[i].temperature, "%s%s / %s%s", high,
+        std::isfinite(data.forecast[i].highF) ? "\xC2\xB0" : "", low,
+        std::isfinite(data.forecast[i].lowF) ? "\xC2\xB0" : "");
   }
   lv_label_set_text(metrics[0], textOr(data.sunrise));
   lv_label_set_text(metrics[1], textOr(data.sunset));
@@ -257,18 +308,28 @@ void updateDashboardView(const DashboardViewData &data)
   char pm[24];
   number(value, sizeof(value), data.pm2p5);
   number(pm, sizeof(pm), data.pm10);
-  lv_label_set_text_fmt(metrics[6], "%s-%s %s", value, pm, textOr(data.pmDescription, ""));
+  if (std::isfinite(data.pm2p5) && std::isfinite(data.pm10))
+    lv_label_set_text_fmt(metrics[6], "%s-%s %s", value, pm, textOr(data.pmDescription, ""));
+  else lv_label_set_text(metrics[6], "--");
   number(value, sizeof(value), data.vocIndex);
-  lv_label_set_text_fmt(metrics[7], "%s %s", value, textOr(data.vocDescription, ""));
+  lv_label_set_text_fmt(metrics[7], "%s %s", value, std::isfinite(data.vocIndex) ? textOr(data.vocDescription, "") : "");
   measurement(metrics[8], data.indoorTemperatureF, "\xC2\xB0" "F");
   measurement(metrics[9], data.indoorHumidity, "%", 1);
   lv_label_set_text(quote, textOr(data.quote, "Quote unavailable"));
-  lv_label_set_text(author, textOr(data.quoteAuthor, ""));
+  lv_label_set_text(author, textOr(data.quote, "")[0] ? textOr(data.quoteAuthor, "") : "");
   for (int i = 0; i < 2; ++i)
   {
-    lv_label_set_text(events[i].when, textOr(data.events[i].when, ""));
-    lv_label_set_text(events[i].summary, textOr(data.events[i].summary, i == 0 ? "No upcoming events" : ""));
+    bool present = data.calendarAvailable &&
+        (textOr(data.events[i].summary, "")[0] || textOr(data.events[i].when, "")[0]);
+    lv_obj_set_style_opa(events[i].icon, static_cast<lv_opa_t>(present ? LV_OPA_COVER : LV_OPA_TRANSP), 0);
+    lv_label_set_text(events[i].when, present ? textOr(data.events[i].when, "") : "");
+    const char *empty = data.calendarAvailable ? "No upcoming events" : "Calendar unavailable";
+    lv_label_set_text(events[i].summary, present ? textOr(data.events[i].summary, "Untitled event") : (i == 0 ? empty : ""));
   }
-  lv_label_set_text_fmt(footer, "Updated %s  %s", textOr(data.updatedAt),
-      data.connected ? LV_SYMBOL_WIFI : (data.hasCachedContent ? "Offline - cached" : "Offline"));
+  const char *status = data.connected
+      ? (data.weatherStale ? "Weather cached" : LV_SYMBOL_WIFI)
+      : (data.hasCachedContent ? "Offline - cached" : "Offline - no data");
+  if (textOr(data.updatedAt, "")[0])
+    lv_label_set_text_fmt(footer, "Updated %s  %s", data.updatedAt, status);
+  else lv_label_set_text_fmt(footer, "Not updated  %s", status);
 }

@@ -18,46 +18,20 @@
 #include "icons/icons_64x64.h"
 #include "icons/icons_196x196.h"
 
-namespace
+WeatherIconId getCurrentConditionsIcon(const owm_current_t &current, const owm_daily_t &today)
 {
-WeatherIconId getWeatherIcon(int conditionId, bool isDay)
-{
-  if (conditionId >= 200 && conditionId < 300)
-  {
-    return WeatherIconId::Thunderstorm;
-  }
-  if ((conditionId >= 300 && conditionId < 600))
-  {
-    return WeatherIconId::Rain;
-  }
-  if (conditionId >= 600 && conditionId < 700)
-  {
-    return WeatherIconId::Snow;
-  }
-  if (conditionId >= 700 && conditionId < 800)
-  {
-    return WeatherIconId::Fog;
-  }
-  if (conditionId == 800)
-  {
-    return isDay ? WeatherIconId::ClearDay : WeatherIconId::ClearNight;
-  }
-  if (conditionId > 800 && conditionId < 900)
-  {
-    return WeatherIconId::Cloudy;
-  }
-  return WeatherIconId::Unknown;
-}
-} // namespace
-
-WeatherIconId getCurrentConditionsIcon(const owm_current_t &current)
-{
-  return getWeatherIcon(current.weather.id, current.weather.icon.endsWith("d"));
+  bool day = current.weather.icon.endsWith("d");
+  if (current.weather.icon.length() == 0)
+    day = current.sunrise > 0 && current.dt >= current.sunrise && current.dt < current.sunset;
+  return classifyWeather(current.weather.id, day,
+      isMoonVisible(current.dt, today.moonrise, today.moonset),
+      current.clouds, current.wind_speed, current.wind_gust);
 }
 
 WeatherIconId getForecastIcon(const owm_daily_t &daily)
 {
-  return getWeatherIcon(daily.weather.id, true);
+  return classifyWeather(daily.weather.id, true, false,
+                         daily.clouds, daily.wind_speed, daily.wind_gust);
 }
 
 /* Returns 16x16 bitmap incidcating wifi status.

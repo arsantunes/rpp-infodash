@@ -43,7 +43,7 @@ enum alert_category {
 const uint8_t *getCurrentConditionsBitmap196(const owm_current_t &current,
                                              const owm_daily_t   &today);
 const uint8_t *getForecastBitmap64(const owm_daily_t &daily);
-WeatherIconId getCurrentConditionsIcon(const owm_current_t &current);
+WeatherIconId getCurrentConditionsIcon(const owm_current_t &current, const owm_daily_t &today);
 WeatherIconId getForecastIcon(const owm_daily_t &daily);
 const char *getWiFidesc(int rssi);
 const uint8_t *getWiFiBitmap16(int rssi);

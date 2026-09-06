@@ -5,6 +5,7 @@
  */
 
 #include <vector>
+#include <limits>
 #include <ArduinoJson.h>
 #include "api_response.h"
 #include "config.h"
@@ -15,6 +16,7 @@ DeserializationError deserializeOneCall(WiFiClient &json,
   int i;
 
   JsonDocument filter;
+  filter["timezone_offset"] = true;
   filter["current"]  = true;
   filter["minutely"] = false;
   filter["hourly"]   = true;
@@ -50,6 +52,13 @@ DeserializationError deserializeOneCall(WiFiClient &json,
     return error;
   }
 
+  // Reject an unusable response before replacing cached weather.
+  if (!doc["current"]["dt"].is<int64_t>() || doc["current"]["dt"].as<int64_t>() <= 0)
+    return DeserializationError::InvalidInput;
+  const float missing = std::numeric_limits<float>::quiet_NaN();
+  // A shorter forecast must not retain days from the previous response.
+  for (auto &day : r.daily) day = {};
+
   r.lat             = doc["lat"]            .as<float>();
   r.lon             = doc["lon"]            .as<float>();
   r.timezone        = doc["timezone"]       .as<const char *>();
@@ -59,16 +68,16 @@ DeserializationError deserializeOneCall(WiFiClient &json,
   r.current.dt         = current["dt"]        .as<int64_t>();
   r.current.sunrise    = current["sunrise"]   .as<int64_t>();
   r.current.sunset     = current["sunset"]    .as<int64_t>();
-  r.current.temp       = current["temp"]      .as<float>();
-  r.current.feels_like = current["feels_like"].as<float>();
+  r.current.temp       = current["temp"] | missing;
+  r.current.feels_like = current["feels_like"] | missing;
   r.current.pressure   = current["pressure"]  .as<int>();
-  r.current.humidity   = current["humidity"]  .as<int>();
+  r.current.humidity   = current["humidity"] | -1;
   r.current.dew_point  = current["dew_point"] .as<float>();
-  r.current.clouds     = current["clouds"]    .as<int>();
+  r.current.clouds     = current["clouds"] | -1;
   r.current.uvi        = current["uvi"]       .as<float>();
   r.current.visibility = current["visibility"].as<int>();
-  r.current.wind_speed = current["wind_speed"].as<float>();
-  r.current.wind_gust  = current["wind_gust"] .as<float>();
+  r.current.wind_speed = current["wind_speed"] | missing;
+  r.current.wind_gust  = current["wind_gust"] | missing;
   r.current.wind_deg   = current["wind_deg"]  .as<int>();
   r.current.rain_1h    = current["rain"]["1h"].as<float>();
   r.current.snow_1h    = current["snow"]["1h"].as<float>();
@@ -137,8 +146,8 @@ DeserializationError deserializeOneCall(WiFiClient &json,
     r.daily[i].temp.day   = daily_temp["day"]  .as<float>();
     r.daily[i].temp.eve   = daily_temp["eve"]  .as<float>();
     r.daily[i].temp.night = daily_temp["night"].as<float>();
-    r.daily[i].temp.min   = daily_temp["min"]  .as<float>();
-    r.daily[i].temp.max   = daily_temp["max"]  .as<float>();
+    r.daily[i].temp.min   = daily_temp["min"] | missing;
+    r.daily[i].temp.max   = daily_temp["max"] | missing;
     JsonObject daily_feels_like = daily["feels_like"];
     r.daily[i].feels_like.morn  = daily_feels_like["morn"] .as<float>();
     r.daily[i].feels_like.day   = daily_feels_like["day"]  .as<float>();
@@ -147,7 +156,7 @@ DeserializationError deserializeOneCall(WiFiClient &json,
     r.daily[i].pressure   = daily["pressure"]  .as<int>();
     r.daily[i].humidity   = daily["humidity"]  .as<int>();
     r.daily[i].dew_point  = daily["dew_point"] .as<float>();
-    r.daily[i].clouds     = daily["clouds"]    .as<int>();
+    r.daily[i].clouds     = daily["clouds"] | -1;
     r.daily[i].uvi        = daily["uvi"]       .as<float>();
     r.daily[i].visibility = daily["visibility"].as<int>();
     r.daily[i].wind_speed = daily["wind_speed"].as<float>();
@@ -315,6 +324,8 @@ DeserializationError deserializeGoogleCalendarResponse(WiFiClient &json, gcal_re
     return error; // Return the error if deserialization fails
   }
 
+  if (!doc["items"].is<JsonArray>()) return DeserializationError::InvalidInput;
+
   for (JsonObject item : doc["items"].as<JsonArray>())
   {
     gcal_event_t event;
@@ -329,6 +340,7 @@ DeserializationError deserializeGoogleCalendarResponse(WiFiClient &json, gcal_re
     int month = dateTime.substring(5, 7).toInt();
     int day = dateTime.substring(8, 10).toInt();
     const char *months[] = {"Invalid", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    if (month < 1 || month > 12 || day < 1 || day > 31) continue;
     String formattedDate = String(day) + " " + months[month];
 
     // Format time if present
