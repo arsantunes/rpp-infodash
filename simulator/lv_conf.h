@@ -33,7 +33,7 @@
 #define LV_DRAW_SW_SUPPORT_L8 0
 #define LV_DRAW_SW_SUPPORT_AL88 0
 #define LV_DRAW_SW_SUPPORT_A8 1
-#define LV_DRAW_SW_SUPPORT_I1 0
+#define LV_DRAW_SW_SUPPORT_I1 1
 #define LV_DRAW_SW_COMPLEX 0
 
 #define LV_USE_FLEX 1
@@ -45,10 +45,9 @@
 #define LV_FONT_MONTSERRAT_48 1
 #define LV_FONT_DEFAULT &lv_font_montserrat_14
 
-#define LV_USE_TINY_TTF 1
-#define LV_TINY_TTF_FILE_SUPPORT 0
-#define LV_TINY_TTF_CACHE_GLYPH_CNT 1
-#define LV_TINY_TTF_CACHE_KERNING_CNT 1
+#define LV_USE_TINY_TTF 0
+#define LV_USE_IMGFONT 1
+#define LV_BIN_DECODER_RAM_LOAD 0
 
 #define LV_USE_LABEL 1
 #define LV_LABEL_TEXT_SELECTION 0
@@ -58,7 +57,6 @@
 #define LV_USE_ARCLABEL 0
 #define LV_USE_BAR 0
 #define LV_USE_BUTTON 0
-/* LVGL 9.5's Windows IME handler references these widgets even without input. */
 #define LV_USE_BUTTONMATRIX 1
 #define LV_USE_CALENDAR 0
 #define LV_USE_CANVAS 0

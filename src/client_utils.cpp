@@ -31,7 +31,7 @@ int getOWMonecall(WiFiClientSecure &client, owm_resp_onecall_t &r)
   int attempts = 0;
   bool rxSuccess = false;
   DeserializationError jsonErr = {};
-  String uri = "/data/3.0/onecall?lat=" + LAT + "&lon=" + LON + "&appid=" + OWM_APIKEY + "&units=standard&exclude=minutely";
+  String uri = "/data/3.0/onecall?lat=" + LAT + "&lon=" + LON + "&appid=" + OWM_APIKEY + "&units=standard&exclude=minutely,hourly";
 #if !DISPLAY_ALERTS
   // exclude alerts
   uri += ",alerts";
@@ -41,6 +41,8 @@ int getOWMonecall(WiFiClientSecure &client, owm_resp_onecall_t &r)
   int httpResponse = 0;
   while (!rxSuccess && attempts < 3)
   {
+    if (attempts > 0) delay(1000UL * attempts); // Bounded backoff between failures.
+    Serial.printf("[http] attempt %d/3; free heap: %d bytes\n", attempts + 1, rp2040.getFreeHeap());
     uint8_t connection_status = WiFi.status();
     if (connection_status != WL_CONNECTED)
     {
@@ -50,15 +52,17 @@ int getOWMonecall(WiFiClientSecure &client, owm_resp_onecall_t &r)
 
     HTTPClient http;
     http.setTimeout(5000);        // default 5000ms
-    http.begin(client, OWM_ENDPOINT, 443, uri);
+    http.begin(client, OWM_ENDPOINT, 443, uri, true);
     httpResponse = http.GET();
+    Serial.printf("[http] status: %d; free heap: %d bytes\n", httpResponse, rp2040.getFreeHeap());
     if (httpResponse == HTTP_CODE_OK)
     {
       jsonErr = deserializeOneCall(http.getStream(), r);
       if (jsonErr)
       {
         // offset distinguishes these errors from httpClient errors
-        httpResponse = - static_cast<int>(jsonErr.code());
+        httpResponse = -256 - static_cast<int>(jsonErr.code());
+        Serial.printf("[json] %s\n", jsonErr.c_str());
       }
       rxSuccess = !jsonErr;
     }
@@ -84,12 +88,14 @@ int getGoogleMapsDistance(WiFiClientSecure &client, const String &origin, const 
   int httpResponse = 0;
   while (!rxSuccess && attempts < 3)
   {
+    if (attempts > 0) delay(1000UL * attempts); // Bounded backoff between failures.
+    Serial.printf("[http] attempt %d/3; free heap: %d bytes\n", attempts + 1, rp2040.getFreeHeap());
     // Check Wi-Fi connection status
     uint8_t connection_status = WiFi.status();
     if (connection_status != WL_CONNECTED)
     {
       // offset distinguishes these errors from HTTP client errors
-      return - static_cast<int>(connection_status);
+      return -512 - static_cast<int>(connection_status);
     }
 
     HTTPClient http;
@@ -103,6 +109,7 @@ int getGoogleMapsDistance(WiFiClientSecure &client, const String &origin, const 
     }
 
     httpResponse = http.GET(); // Perform the GET request
+    Serial.printf("[http] status: %d; free heap: %d bytes\n", httpResponse, rp2040.getFreeHeap());
 
     if (httpResponse == HTTP_CODE_OK)
     {
@@ -110,7 +117,8 @@ int getGoogleMapsDistance(WiFiClientSecure &client, const String &origin, const 
       if (jsonErr)
       {
         // -256 offset distinguishes these errors from httpClient errors
-        httpResponse = - static_cast<int>(jsonErr.code());
+        httpResponse = -256 - static_cast<int>(jsonErr.code());
+        Serial.printf("[json] %s\n", jsonErr.c_str());
       }
       rxSuccess = !jsonErr;
     }
@@ -136,6 +144,8 @@ int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
   int httpResponse = 0;
   while (!rxSuccess && attempts < 3)
   {
+    if (attempts > 0) delay(1000UL * attempts); // Bounded backoff between failures.
+    Serial.printf("[http] attempt %d/3; free heap: %d bytes\n", attempts + 1, rp2040.getFreeHeap());
     // Check Wi-Fi connection status
     uint8_t connection_status = WiFi.status();
     if (connection_status != WL_CONNECTED)
@@ -155,6 +165,7 @@ int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
     }
 
     httpResponse = http.GET(); // Perform the GET request
+    Serial.printf("[http] status: %d; free heap: %d bytes\n", httpResponse, rp2040.getFreeHeap());
 
     if (httpResponse == HTTP_CODE_OK)
     {
@@ -174,7 +185,8 @@ int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
       else
       {
         Serial.println("Failed to parse JSON response");
-        httpResponse = - static_cast<int>(jsonErr.code());
+        httpResponse = -256 - static_cast<int>(jsonErr.code());
+        Serial.printf("[json] %s\n", jsonErr.c_str());
       }
     }
 
@@ -206,10 +218,12 @@ int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response, time_t curren
 
   while (!rxSuccess && attempts < 3)
   {
+    if (attempts > 0) delay(1000UL * attempts); // Bounded backoff between failures.
+    Serial.printf("[http] attempt %d/3; free heap: %d bytes\n", attempts + 1, rp2040.getFreeHeap());
     uint8_t connection_status = WiFi.status();
     if (connection_status != WL_CONNECTED)
     {
-      return - static_cast<int>(connection_status);
+      return -512 - static_cast<int>(connection_status);
     }
 
     HTTPClient http;
@@ -222,6 +236,7 @@ int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response, time_t curren
     }
 
     httpResponse = http.GET(); // Perform the GET request
+    Serial.printf("[http] status: %d; free heap: %d bytes\n", httpResponse, rp2040.getFreeHeap());
 
     if (httpResponse == HTTP_CODE_OK)
     {
@@ -236,7 +251,8 @@ int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response, time_t curren
       else
       {
         Serial.println("Failed to parse JSON response");
-        httpResponse = - static_cast<int>(jsonErr.code());
+        httpResponse = -256 - static_cast<int>(jsonErr.code());
+        Serial.printf("[json] %s\n", jsonErr.c_str());
       }
     }
 

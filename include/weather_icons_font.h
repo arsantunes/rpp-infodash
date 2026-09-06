@@ -1,12 +1,6 @@
-/*
- * Copyright (C) 2024-2026 Arthur Antunes
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
-
+/* Copyright (C) 2026 Arthur Antunes; SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once
+#include <lvgl.h>
 
-#include <stddef.h>
-#include <stdint.h>
-
-extern const uint8_t weatherIconsTtf[];
-extern const size_t weatherIconsTtfSize;
+// LVGL image fonts backed by generated I1 glyphs in flash (152, 48, or 36 px).
+lv_font_t *createWeatherIconFont(uint16_t size);

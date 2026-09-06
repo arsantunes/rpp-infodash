@@ -144,9 +144,9 @@ void initDashboardView()
 {
   // Sun/moon and wind variants are wider than the basic glyphs. These sizes
   // fit the existing weather cells without scaling or another font asset.
-  currentFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 160, LV_FONT_KERNING_NONE, 1);
-  forecastFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 48, LV_FONT_KERNING_NONE, 1);
-  metricFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 36, LV_FONT_KERNING_NONE, 1);
+  currentFont = createWeatherIconFont(152);
+  forecastFont = createWeatherIconFont(48);
+  metricFont = createWeatherIconFont(36);
   if (!currentFont || !forecastFont || !metricFont) LV_LOG_ERROR("Weather font allocation failed");
 
   lv_obj_t *screen = lv_screen_active();
@@ -195,6 +195,7 @@ void initDashboardView()
     column(day, 6);
     item.day = line(day, &lv_font_montserrat_20, 24);
     item.icon = line(day, forecastFont ? forecastFont : &lv_font_montserrat_48, 76);
+    lv_obj_set_style_pad_top(item.icon, 4, 0);
     item.temperature = line(day, &lv_font_montserrat_12, 18);
     for (auto *object : {item.day, item.icon, item.temperature})
       lv_obj_set_style_text_align(object, LV_TEXT_ALIGN_CENTER, 0);

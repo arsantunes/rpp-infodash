@@ -173,6 +173,7 @@ void DashboardApp::updateDisplay()
   for (size_t i = 0; i < 2 && i < state_.calendar.events.size(); ++i)
     view.events[i] = {state_.calendar.events[i].startDateTime.c_str(), state_.calendar.events[i].summary.c_str()};
 
+  Serial.printf("[display] updating widgets; free heap: %d bytes\n", rp2040.getFreeHeap());
   updateDashboardView(view);
   refreshDisplay();
 }
@@ -201,8 +202,10 @@ DashboardRefreshResult DashboardApp::fetchInfo(bool complete)
       getGoogleMapsDistance(client_, GM_HOME, GM_DEST_1, state_.commuteToDestination1);
   result.commuteToDestination2Status =
       getGoogleMapsDistance(client_, GM_HOME, GM_DEST_2, state_.commuteToDestination2);
+  Serial.printf("[sensor] reading; free heap: %d bytes\n", rp2040.getFreeHeap());
   SensorData readings{};
   result.sensorStatus = sensorManager_.readMeasuredValues(readings);
+  Serial.printf("[sensor] result: %u; free heap: %d bytes\n", result.sensorStatus, rp2040.getFreeHeap());
   if (result.sensorStatus == 0)
   {
     state_.indoor = readings;

@@ -19,7 +19,7 @@ DeserializationError deserializeOneCall(WiFiClient &json,
   filter["timezone_offset"] = true;
   filter["current"]  = true;
   filter["minutely"] = false;
-  filter["hourly"]   = true;
+  filter["hourly"]   = false; // The dashboard displays only the daily forecast.
   filter["daily"]    = true;
 #if !DISPLAY_ALERTS
   filter["alerts"]   = false;
@@ -100,37 +100,6 @@ DeserializationError deserializeOneCall(WiFiClient &json,
   //   }
   //   ++i;
   // }
-
-  i = 0;
-  for (JsonObject hourly : doc["hourly"].as<JsonArray>())
-  {
-    r.hourly[i].dt         = hourly["dt"]        .as<int64_t>();
-    r.hourly[i].temp       = hourly["temp"]      .as<float>();
-    r.hourly[i].feels_like = hourly["feels_like"].as<float>();
-    r.hourly[i].pressure   = hourly["pressure"]  .as<int>();
-    r.hourly[i].humidity   = hourly["humidity"]  .as<int>();
-    r.hourly[i].dew_point  = hourly["dew_point"] .as<float>();
-    r.hourly[i].clouds     = hourly["clouds"]    .as<int>();
-    r.hourly[i].uvi        = hourly["uvi"]       .as<float>();
-    r.hourly[i].visibility = hourly["visibility"].as<int>();
-    r.hourly[i].wind_speed = hourly["wind_speed"].as<float>();
-    r.hourly[i].wind_gust  = hourly["wind_gust"] .as<float>();
-    r.hourly[i].wind_deg   = hourly["wind_deg"]  .as<int>();
-    r.hourly[i].pop        = hourly["pop"]       .as<float>();
-    r.hourly[i].rain_1h    = hourly["rain"]["1h"].as<float>();
-    r.hourly[i].snow_1h    = hourly["snow"]["1h"].as<float>();
-    // JsonObject hourly_weather = hourly["weather"][0];
-    // r.hourly[i].weather.id          = hourly_weather["id"]         .as<int>();
-    // r.hourly[i].weather.main        = hourly_weather["main"]       .as<const char *>();
-    // r.hourly[i].weather.description = hourly_weather["description"].as<const char *>();
-    // r.hourly[i].weather.icon        = hourly_weather["icon"]       .as<const char *>();
-
-    if (i == OWM_NUM_HOURLY - 1)
-    {
-      break;
-    }
-    ++i;
-  }
 
   i = 0;
   for (JsonObject daily : doc["daily"].as<JsonArray>())
