@@ -28,7 +28,7 @@ Key differences:
 
 - `src/` main application code
 - `include/` project headers (configuration, API response types, rendering helpers)
-- `lib/` assets (fonts/icons)
+- `simulator/` Windows preview using the shared LVGL renderer
 - `pics/` photos
 
 ## Build & flash

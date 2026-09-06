@@ -13,7 +13,7 @@
 namespace
 {
 lv_font_t *currentFont, *forecastFont, *metricFont;
-lv_obj_t *location, *date, *currentIcon, *temperature, *feelsLike, *description;
+lv_obj_t *location, *date, *currentIcon, *temperature, *feelsLike;
 lv_obj_t *quote, *author, *footer;
 lv_obj_t *metrics[10];
 struct ForecastWidgets { lv_obj_t *day, *icon, *temperature; } forecast[5];
@@ -144,7 +144,7 @@ void initDashboardView()
 {
   // Sun/moon and wind variants are wider than the basic glyphs. These sizes
   // fit the existing weather cells without scaling or another font asset.
-  currentFont = createWeatherIconFont(152);
+  currentFont = createWeatherIconFont(120);
   forecastFont = createWeatherIconFont(48);
   metricFont = createWeatherIconFont(36);
   if (!currentFont || !forecastFont || !metricFont) LV_LOG_ERROR("Weather font allocation failed");
@@ -156,13 +156,15 @@ void initDashboardView()
   lv_obj_set_style_pad_all(screen, 12, 0);
   lv_obj_set_style_pad_column(screen, 16, 0);
   lv_obj_set_style_pad_row(screen, 8, 0);
-  static const int32_t cols[] = {360, LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  // Reserve roughly one third for the compact conditions/sensor column and
+  // two thirds for the quote and calendar content.
+  static const int32_t cols[] = {272, LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
   static const int32_t rows[] = {52, 160, LV_GRID_FR(1), 18, LV_GRID_TEMPLATE_LAST};
   lv_obj_set_grid_dsc_array(screen, cols, rows);
 
   auto *conditions = panel(screen);
   cell(conditions, 0, 0, 2);
-  static const int32_t currentCols[] = {232, LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  static const int32_t currentCols[] = {142, LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
   static const int32_t currentRows[] = {LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
   lv_obj_set_grid_dsc_array(conditions, currentCols, currentRows);
   currentIcon = label(conditions, currentFont ? currentFont : &lv_font_montserrat_48);
@@ -172,8 +174,7 @@ void initDashboardView()
   column(readings, 4);
   lv_obj_set_flex_align(readings, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
   temperature = line(readings, &lv_font_montserrat_48, 58);
-  feelsLike = line(readings, &lv_font_montserrat_14, 34);
-  description = line(readings, &lv_font_montserrat_14, 36);
+  feelsLike = line(readings, &lv_font_montserrat_14, 42);
 
   auto *header = panel(screen);
   cell(header, 1, 0);
@@ -284,9 +285,6 @@ void updateDashboardView(const DashboardViewData &data)
   char value[24];
   number(value, sizeof(value), data.weatherAvailable ? data.feelsLikeF : unavailableMeasurement);
   lv_label_set_text_fmt(feelsLike, "Feels like %s%s", value, data.weatherAvailable && std::isfinite(data.feelsLikeF) ? "\xC2\xB0" "F" : "");
-  lv_label_set_text(description, data.weatherAvailable
-      ? textOr(data.description, data.currentIcon == WeatherIconId::Unknown ? "Unknown weather" : "")
-      : "Weather unavailable");
   for (int i = 0; i < 5; ++i)
   {
     lv_label_set_text(forecast[i].day, textOr(data.forecast[i].day));

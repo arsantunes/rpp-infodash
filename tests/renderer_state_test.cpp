@@ -34,7 +34,6 @@ int main()
   auto check = [&](bool result, const char *name) {
     if (!result) { std::fprintf(stderr, "FAIL: %s\n", name); ++failures; }
   };
-  check(hasText(screen, "Weather unavailable"), "cold-start weather");
   check(hasText(screen, "Calendar unavailable"), "unknown calendar");
   check(hasText(screen, "Quote unavailable"), "missing quote");
   check(hasText(screen, "Not updated  Offline - no data"), "cold-start status");
@@ -53,7 +52,6 @@ int main()
   updateDashboardView(data);
   borrowedLocation[0] = 'X';
   check(hasText(screen, "Borrowed location"), "labels copy borrowed strings");
-  check(hasText(screen, "Unknown weather"), "unknown weather differs from absent data");
   check(hasText(screen, "0\xC2\xB0" "F"), "zero temperature remains available");
   check(hasText(screen, "A quote kept alongside events") && hasText(screen, "Second event"), "quote and both events coexist");
   data.connected = false;

@@ -2,5 +2,5 @@
 #pragma once
 #include <lvgl.h>
 
-// LVGL image fonts backed by generated I1 glyphs in flash (152, 48, or 36 px).
+// LVGL image fonts backed by generated I1 glyphs in flash (120, 48, or 36 px).
 lv_font_t *createWeatherIconFont(uint16_t size);

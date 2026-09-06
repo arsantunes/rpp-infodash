@@ -7,6 +7,7 @@ struct TestSerial {
   template<typename... Args> void printf(const char *format, Args... args) { std::printf(format, args...); }
   void print(const char *message) { std::fputs(message, stdout); }
   void println(const char *message) { std::puts(message); }
+  void flush() {}
 };
 inline TestSerial Serial;
 
