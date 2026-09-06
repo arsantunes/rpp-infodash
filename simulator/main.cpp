@@ -14,43 +14,82 @@ int main(int argc, char **argv)
 {
   if (argc > 2)
   {
-    std::fprintf(stderr, "Usage: dashboard_preview [normal|storm|long-text]\n");
+    std::fprintf(stderr, "Usage: dashboard_preview [normal|storm|long-text|offline|missing-calendar]\n");
     return 2;
   }
   const char *scenario = argc > 1 ? argv[1] : "normal";
-  DashboardViewData data = {
-      "Chicago, IL", "Saturday, September 5", "Clear skies",
-      76, WeatherIconId::ClearDay, 79, 61, WeatherIconId::Cloudy};
+  DashboardViewData data;
+  data.location = "Houston, TX";
+  data.date = "Sunday, December 29";
+  data.description = "Fog";
+  data.currentTemperatureF = 60;
+  data.feelsLikeF = 59;
+  data.currentIcon = WeatherIconId::Fog;
+  data.forecast[0] = {"Mon", 72, 59, WeatherIconId::Cloudy};
+  data.forecast[1] = {"Tue", 79, 59, WeatherIconId::ClearDay};
+  data.forecast[2] = {"Wed", 70, 57, WeatherIconId::ClearDay};
+  data.forecast[3] = {"Thu", 63, 50, WeatherIconId::Rain};
+  data.forecast[4] = {"Fri", 60, 55, WeatherIconId::Cloudy};
+  data.sunrise = "7:16";
+  data.sunset = "17:31";
+  data.windMph = 6;
+  data.outdoorHumidity = 82;
+  data.commute[0] = "13 mins";
+  data.commute[1] = "20 mins";
+  data.pm2p5 = 8;
+  data.pm10 = 9;
+  data.pmDescription = "Good";
+  data.vocIndex = 0;
+  data.vocDescription = "Good";
+  data.indoorTemperatureF = 87;
+  data.indoorHumidity = 45.6f;
+  data.quote = "Besides, he who is feared, fears also; no one has been able to arouse terror and live in peace of mind.";
+  data.quoteAuthor = "- Seneca";
+  data.events[0] = {"30 Dec @ 12:00", "BBQ at Roberto"};
+  data.events[1] = {"1 Jan @ 12:00", "Party at Nay"};
+  data.updatedAt = "20:28:45";
+  data.connected = true;
+  data.hasCachedContent = true;
 
   if (std::strcmp(scenario, "storm") == 0)
   {
     data.description = "Thunderstorms with heavy rain";
     data.currentTemperatureF = 64;
     data.currentIcon = WeatherIconId::Thunderstorm;
-    data.forecastHighF = 68;
-    data.forecastLowF = 52;
-    data.forecastIcon = WeatherIconId::Rain;
+    data.windMph = 48;
+    data.forecast[0] = {"Mon", 68, 52, WeatherIconId::Rain};
+    data.forecast[1].icon = WeatherIconId::Snow;
+    data.forecast[2].icon = WeatherIconId::ClearNight;
+    data.forecast[3].icon = WeatherIconId::Thunderstorm;
   }
   else if (std::strcmp(scenario, "long-text") == 0)
   {
     data.location = "A very long location name in the greater Chicago metropolitan area";
-    data.description =
-        "Overcast with intermittent rain showers and strong gusty winds continuing "
-        "through the afternoon and evening, followed by clearing skies overnight. "
-        "Further showers may develop early tomorrow morning, with colder "
-        "temperatures and occasional snow continuing into the next afternoon.";
+    data.description = "Overcast with intermittent rain showers and strong gusty winds continuing through the afternoon and evening.";
     data.currentTemperatureF = -12;
+    data.feelsLikeF = -25;
     data.currentIcon = WeatherIconId::Snow;
-    data.forecastHighF = 105;
-    data.forecastLowF = -15;
-    data.forecastIcon = WeatherIconId::ClearDay;
+    data.forecast[0] = {"Mon", 105, -15, WeatherIconId::ClearDay};
+    data.quote = "You have power over your mind, not outside events. Realize this, and you will find strength. This deliberately extended preview text checks that a long quote wraps and ends with an ellipsis inside its own space while both calendar events remain visible below it.";
+    data.quoteAuthor = "A deliberately long attribution for checking the author line";
+    data.events[0] = {"30 Dec @ 12:00", "Lunch with the entire family at a restaurant across town"};
+    data.events[1] = {"1 Jan @ 12:00", "New Year's gathering with friends and neighbors"};
+    data.commute[0] = "1 hour 35 mins";
+  }
+  else if (std::strcmp(scenario, "offline") == 0)
+  {
+    data.connected = false;
+  }
+  else if (std::strcmp(scenario, "missing-calendar") == 0)
+  {
+    data.events[0] = {};
+    data.events[1] = {};
   }
   else if (std::strcmp(scenario, "normal") != 0)
   {
-    std::fprintf(stderr, "Usage: dashboard_preview [normal|storm|long-text]\n");
+    std::fprintf(stderr, "Usage: dashboard_preview [normal|storm|long-text|offline|missing-calendar]\n");
     return 2;
   }
-
   std::printf("Dashboard preview: %s (800x480)\n", scenario);
   lv_init();
   lv_display_t *display = lv_windows_create_display(

@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('normal', 'storm', 'long-text')]
+    [ValidateSet('normal', 'storm', 'long-text', 'offline', 'missing-calendar')]
     [string]$Scenario = 'normal',
     [switch]$BuildOnly
 )

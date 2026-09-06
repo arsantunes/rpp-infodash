@@ -3,161 +3,272 @@
  * Copyright (C) 2022-2024 Luke Marzen
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-
 #include "renderer.h"
-
+#include <cmath>
+#include <cstdio>
+#include <initializer_list>
 #include <lvgl.h>
-
 #include "weather_icons_font.h"
 
 namespace
 {
-lv_font_t *currentIconFont = nullptr;
-lv_font_t *forecastIconFont = nullptr;
+lv_font_t *currentFont, *forecastFont, *metricFont;
+lv_obj_t *location, *date, *currentIcon, *temperature, *feelsLike, *description;
+lv_obj_t *quote, *author, *footer;
+lv_obj_t *metrics[10];
+struct ForecastWidgets { lv_obj_t *day, *icon, *temperature; } forecast[5];
+struct EventWidgets { lv_obj_t *when, *summary; } events[2];
 
-lv_obj_t *locationLabel = nullptr;
-lv_obj_t *dateLabel = nullptr;
-lv_obj_t *currentIconLabel = nullptr;
-lv_obj_t *temperatureLabel = nullptr;
-lv_obj_t *descriptionLabel = nullptr;
-lv_obj_t *forecastIconLabel = nullptr;
-lv_obj_t *forecastTemperatureLabel = nullptr;
-
-void makeTransparent(lv_obj_t *object)
+const char *textOr(const char *text, const char *fallback = "--")
 {
-  lv_obj_remove_style_all(object);
-  lv_obj_set_style_bg_opa(object, LV_OPA_TRANSP, 0);
-  lv_obj_set_style_border_width(object, 0, 0);
-  lv_obj_set_style_pad_all(object, 0, 0);
+  return text != nullptr && text[0] != '\0' ? text : fallback;
 }
 
-const char *weatherIconGlyph(WeatherIconId icon)
+void plain(lv_obj_t *object)
+{
+  lv_obj_remove_style_all(object);
+  lv_obj_remove_flag(object, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_style_text_color(object, lv_color_black(), 0);
+}
+
+lv_obj_t *panel(lv_obj_t *parent)
+{
+  lv_obj_t *object = lv_obj_create(parent);
+  plain(object);
+  return object;
+}
+
+lv_obj_t *label(lv_obj_t *parent, const lv_font_t *font, const char *text = "")
+{
+  lv_obj_t *object = lv_label_create(parent);
+  plain(object);
+  lv_obj_set_style_text_font(object, font, 0);
+  lv_label_set_text(object, text);
+  lv_label_set_long_mode(object, LV_LABEL_LONG_MODE_DOTS);
+  return object;
+}
+
+void cell(lv_obj_t *object, int col, int row, int rowSpan = 1)
+{
+  lv_obj_set_grid_cell(object, LV_GRID_ALIGN_STRETCH, col, 1,
+                       LV_GRID_ALIGN_STRETCH, row, rowSpan);
+}
+
+void column(lv_obj_t *object, int gap = 0)
+{
+  lv_obj_set_flex_flow(object, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_style_pad_row(object, gap, 0);
+}
+
+lv_obj_t *line(lv_obj_t *parent, const lv_font_t *font, int height, const char *text = "")
+{
+  lv_obj_t *object = label(parent, font, text);
+  lv_obj_set_size(object, LV_PCT(100), height);
+  return object;
+}
+
+const char *weatherGlyph(WeatherIconId icon)
 {
   switch (icon)
   {
-  case WeatherIconId::ClearDay:
-    return "\xEF\x80\x8D"; // U+F00D, wi-day-sunny
-  case WeatherIconId::ClearNight:
-    return "\xEF\x80\xAE"; // U+F02E, wi-night-clear
-  case WeatherIconId::Cloudy:
-    return "\xEF\x80\x93"; // U+F013, wi-cloudy
-  case WeatherIconId::Fog:
-    return "\xEF\x80\x94"; // U+F014, wi-fog
-  case WeatherIconId::Rain:
-    return "\xEF\x80\x99"; // U+F019, wi-rain
-  case WeatherIconId::Snow:
-    return "\xEF\x80\x9B"; // U+F01B, wi-snow
-  case WeatherIconId::Thunderstorm:
-    return "\xEF\x80\x9E"; // U+F01E, wi-thunderstorm
-  case WeatherIconId::Unknown:
-  default:
-    return "\xEF\x81\xBB"; // U+F07B, wi-na
+  case WeatherIconId::ClearDay: return "\xEF\x80\x8D";
+  case WeatherIconId::ClearNight: return "\xEF\x80\xAE";
+  case WeatherIconId::Cloudy: return "\xEF\x80\x93";
+  case WeatherIconId::Fog: return "\xEF\x80\x94";
+  case WeatherIconId::Rain: return "\xEF\x80\x99";
+  case WeatherIconId::Snow: return "\xEF\x80\x9B";
+  case WeatherIconId::Thunderstorm: return "\xEF\x80\x9E";
+  default: return "\xEF\x81\xBB";
   }
 }
 
-lv_obj_t *createLabel(lv_obj_t *parent, const lv_font_t *font)
+void number(char *buffer, size_t size, float value, int precision = 0)
 {
-  lv_obj_t *label = lv_label_create(parent);
-  makeTransparent(label);
-  lv_obj_set_style_text_color(label, lv_color_black(), 0);
-  lv_obj_set_style_text_font(label, font, 0);
-  return label;
+  if (std::isfinite(value)) std::snprintf(buffer, size, "%.*f", precision, value);
+  else std::snprintf(buffer, size, "--");
+}
+
+void measurement(lv_obj_t *object, float value, const char *suffix, int precision = 0)
+{
+  char buffer[24];
+  number(buffer, sizeof(buffer), value, precision);
+  lv_label_set_text_fmt(object, "%s%s", buffer, std::isfinite(value) ? suffix : "");
 }
 } // namespace
 
 void initDashboardView()
 {
   LV_LOG_USER("before TinyTTF");
-  currentIconFont = lv_tiny_ttf_create_data_ex(
-      weatherIconsTtf, weatherIconsTtfSize, 196, LV_FONT_KERNING_NONE, 1);
-  forecastIconFont = lv_tiny_ttf_create_data_ex(
-      weatherIconsTtf, weatherIconsTtfSize, 64, LV_FONT_KERNING_NONE, 1);
+  currentFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 196, LV_FONT_KERNING_NONE, 1);
+  forecastFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 64, LV_FONT_KERNING_NONE, 1);
+  metricFont = lv_tiny_ttf_create_data_ex(weatherIconsTtf, weatherIconsTtfSize, 36, LV_FONT_KERNING_NONE, 1);
   LV_LOG_USER("after TinyTTF");
-  if (currentIconFont == nullptr || forecastIconFont == nullptr)
-  {
-    LV_LOG_ERROR("Weather font allocation failed; using '?' for missing icons");
-  }
+  if (!currentFont || !forecastFont || !metricFont) LV_LOG_ERROR("Weather font allocation failed");
 
   lv_obj_t *screen = lv_screen_active();
+  plain(screen);
   lv_obj_set_style_bg_color(screen, lv_color_white(), 0);
   lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
-  lv_obj_set_style_text_color(screen, lv_color_black(), 0);
-  lv_obj_set_style_pad_all(screen, 16, 0);
-  lv_obj_set_style_pad_row(screen, 8, 0);
+  lv_obj_set_style_pad_all(screen, 12, 0);
   lv_obj_set_style_pad_column(screen, 16, 0);
+  lv_obj_set_style_pad_row(screen, 8, 0);
+  static const int32_t cols[] = {360, LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  static const int32_t rows[] = {52, 160, LV_GRID_FR(1), 18, LV_GRID_TEMPLATE_LAST};
+  lv_obj_set_grid_dsc_array(screen, cols, rows);
 
-  static const int32_t columns[] = {240, LV_GRID_FR(1), 200, LV_GRID_TEMPLATE_LAST};
-  static const int32_t rows[] = {56, LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
-  lv_obj_set_grid_dsc_array(screen, columns, rows);
+  auto *conditions = panel(screen);
+  cell(conditions, 0, 0, 2);
+  static const int32_t currentCols[] = {232, LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  static const int32_t currentRows[] = {LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  lv_obj_set_grid_dsc_array(conditions, currentCols, currentRows);
+  currentIcon = label(conditions, currentFont ? currentFont : &lv_font_montserrat_48);
+  lv_obj_set_grid_cell(currentIcon, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
+  auto *readings = panel(conditions);
+  cell(readings, 1, 0);
+  column(readings, 4);
+  lv_obj_set_flex_align(readings, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+  temperature = line(readings, &lv_font_montserrat_48, 58);
+  feelsLike = line(readings, &lv_font_montserrat_14, 34);
+  description = line(readings, &lv_font_montserrat_14, 36);
 
-  lv_obj_t *header = lv_obj_create(screen);
-  makeTransparent(header);
-  lv_obj_set_size(header, LV_PCT(100), LV_PCT(100));
-  lv_obj_set_grid_cell(header, LV_GRID_ALIGN_STRETCH, 0, 3,
-                       LV_GRID_ALIGN_STRETCH, 0, 1);
-  lv_obj_set_flex_flow(header, LV_FLEX_FLOW_ROW);
-  lv_obj_set_flex_align(header, LV_FLEX_ALIGN_SPACE_BETWEEN,
-                        LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  auto *header = panel(screen);
+  cell(header, 1, 0);
+  column(header);
+  location = line(header, &lv_font_montserrat_28, 32);
+  date = line(header, &lv_font_montserrat_14, 18);
+  lv_obj_set_style_text_align(location, LV_TEXT_ALIGN_RIGHT, 0);
+  lv_obj_set_style_text_align(date, LV_TEXT_ALIGN_RIGHT, 0);
 
-  locationLabel = createLabel(header, &lv_font_montserrat_20);
-  dateLabel = createLabel(header, &lv_font_montserrat_20);
-  lv_obj_set_flex_grow(locationLabel, 1);
-  lv_obj_set_height(locationLabel, lv_font_montserrat_20.line_height);
-  lv_label_set_long_mode(locationLabel, LV_LABEL_LONG_MODE_DOTS);
+  auto *forecastPanel = panel(screen);
+  cell(forecastPanel, 1, 1);
+  lv_obj_set_flex_flow(forecastPanel, LV_FLEX_FLOW_ROW);
+  lv_obj_set_style_pad_column(forecastPanel, 4, 0);
+  for (auto &item : forecast)
+  {
+    auto *day = panel(forecastPanel);
+    lv_obj_set_size(day, 0, LV_PCT(100));
+    lv_obj_set_flex_grow(day, 1);
+    column(day, 6);
+    item.day = line(day, &lv_font_montserrat_20, 24);
+    item.icon = line(day, forecastFont ? forecastFont : &lv_font_montserrat_48, 76);
+    item.temperature = line(day, &lv_font_montserrat_12, 18);
+    for (auto *object : {item.day, item.icon, item.temperature})
+      lv_obj_set_style_text_align(object, LV_TEXT_ALIGN_CENTER, 0);
+  }
 
-  currentIconLabel = createLabel(
-      screen, currentIconFont != nullptr ? currentIconFont : &lv_font_montserrat_48);
-  lv_obj_set_grid_cell(currentIconLabel, LV_GRID_ALIGN_CENTER, 0, 1,
-                       LV_GRID_ALIGN_CENTER, 1, 1);
+  auto *metricPanel = panel(screen);
+  cell(metricPanel, 0, 2, 2);
+  static const int32_t metricCols[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  static const int32_t metricRows[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  lv_obj_set_grid_dsc_array(metricPanel, metricCols, metricRows);
+  lv_obj_set_style_pad_column(metricPanel, 8, 0);
+  lv_obj_set_style_pad_row(metricPanel, 4, 0);
+  const char *names[] = {"Sunrise", "Sunset", "Wind", "Humidity", "Office #1", "Office #2", "Air quality", "VOC", "Indoor temp", "Indoor humidity"};
+  const char *glyphs[] = {"\xEF\x81\x91", "\xEF\x81\x92", "\xEF\x81\x90", "\xEF\x81\xBA", "\xEF\x82\x8C", "\xEF\x82\x8C", "\xEF\x81\xA3", "\xEF\x81\xA2", "\xEF\x81\x95", "\xEF\x81\xBA"};
+  for (int i = 0; i < 10; ++i)
+  {
+    auto *item = panel(metricPanel);
+    cell(item, i % 2, i / 2);
+    lv_obj_set_flex_flow(item, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(item, 4, 0);
+    lv_obj_set_flex_align(item, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    auto *icon = label(item, metricFont ? metricFont : &lv_font_montserrat_28, metricFont ? glyphs[i] : "?");
+    lv_obj_set_width(icon, 44);
+    auto *value = panel(item);
+    lv_obj_set_size(value, 0, LV_PCT(100));
+    lv_obj_set_flex_grow(value, 1);
+    column(value, 1);
+    line(value, &lv_font_montserrat_12, 15, names[i]);
+    metrics[i] = line(value, &lv_font_montserrat_20, 25);
+  }
 
-  lv_obj_t *conditions = lv_obj_create(screen);
-  makeTransparent(conditions);
-  lv_obj_set_size(conditions, LV_PCT(100), LV_PCT(100));
-  lv_obj_set_grid_cell(conditions, LV_GRID_ALIGN_STRETCH, 1, 1,
-                       LV_GRID_ALIGN_STRETCH, 1, 1);
-  lv_obj_set_flex_flow(conditions, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_flex_align(conditions, LV_FLEX_ALIGN_CENTER,
-                        LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-
-  temperatureLabel = createLabel(conditions, &lv_font_montserrat_48);
-  descriptionLabel = createLabel(conditions, &lv_font_montserrat_20);
-  lv_obj_set_width(descriptionLabel, LV_PCT(100));
-  lv_obj_set_style_max_height(descriptionLabel, 160, 0);
-  lv_label_set_long_mode(descriptionLabel, LV_LABEL_LONG_MODE_DOTS);
-  lv_obj_set_style_text_align(descriptionLabel, LV_TEXT_ALIGN_CENTER, 0);
-
-  lv_obj_t *forecast = lv_obj_create(screen);
-  makeTransparent(forecast);
-  lv_obj_set_size(forecast, LV_PCT(100), LV_PCT(100));
-  lv_obj_set_grid_cell(forecast, LV_GRID_ALIGN_STRETCH, 2, 1,
-                       LV_GRID_ALIGN_STRETCH, 1, 1);
-  lv_obj_set_flex_flow(forecast, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_flex_align(forecast, LV_FLEX_ALIGN_CENTER,
-                        LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-
-  lv_obj_t *forecastTitle = createLabel(forecast, &lv_font_montserrat_20);
-  lv_label_set_text(forecastTitle, "Tomorrow");
-  forecastIconLabel = createLabel(
-      forecast, forecastIconFont != nullptr ? forecastIconFont : &lv_font_montserrat_48);
-  forecastTemperatureLabel = createLabel(forecast, &lv_font_montserrat_20);
-
-  DashboardViewData placeholder = {
-      "Location", "Date", "Waiting for weather", 0, WeatherIconId::Unknown,
-      0, 0, WeatherIconId::Unknown};
-  updateDashboardView(placeholder);
+  auto *content = panel(screen);
+  cell(content, 1, 2);
+  lv_obj_set_style_border_side(content, LV_BORDER_SIDE_LEFT, 0);
+  lv_obj_set_style_border_width(content, 1, 0);
+  lv_obj_set_style_border_color(content, lv_color_black(), 0);
+  lv_obj_set_style_border_opa(content, LV_OPA_COVER, 0);
+  lv_obj_set_style_pad_left(content, 12, 0);
+  column(content, 6);
+  quote = line(content, &lv_font_montserrat_20, 0);
+  lv_obj_set_flex_grow(quote, 1);
+  author = line(content, &lv_font_montserrat_12, 15);
+  lv_obj_set_style_text_align(author, LV_TEXT_ALIGN_RIGHT, 0);
+  for (auto &event : events)
+  {
+    auto *row = panel(content);
+    lv_obj_set_size(row, LV_PCT(100), 44);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(row, 8, 0);
+    auto *icon = label(row, &lv_font_montserrat_28, LV_SYMBOL_LIST);
+    lv_obj_set_width(icon, 30);
+    auto *text = panel(row);
+    lv_obj_set_size(text, 0, LV_PCT(100));
+    lv_obj_set_flex_grow(text, 1);
+    column(text);
+    event.when = line(text, &lv_font_montserrat_12, 16);
+    event.summary = line(text, &lv_font_montserrat_20, 25);
+  }
+  footer = label(screen, &lv_font_montserrat_12);
+  cell(footer, 1, 3);
+  lv_obj_set_style_text_align(footer, LV_TEXT_ALIGN_RIGHT, 0);
+  updateDashboardView(DashboardViewData{});
   LV_LOG_USER("after UI creation");
 }
 
 void updateDashboardView(const DashboardViewData &data)
 {
-  lv_label_set_text(locationLabel, data.location != nullptr ? data.location : "");
-  lv_label_set_text(dateLabel, data.date != nullptr ? data.date : "");
-  lv_label_set_text(currentIconLabel,
-                    currentIconFont != nullptr ? weatherIconGlyph(data.currentIcon) : "?");
-  lv_label_set_text_fmt(temperatureLabel, "%d\xC2\xB0" "F", data.currentTemperatureF);
-  lv_label_set_text(descriptionLabel, data.description != nullptr ? data.description : "");
-  lv_label_set_text(forecastIconLabel,
-                    forecastIconFont != nullptr ? weatherIconGlyph(data.forecastIcon) : "?");
-  lv_label_set_text_fmt(forecastTemperatureLabel, "H %d\xC2\xB0  L %d\xC2\xB0",
-                        data.forecastHighF, data.forecastLowF);
+  lv_label_set_text(location, textOr(data.location, "Location"));
+  lv_label_set_text(date, textOr(data.date, "Waiting for time"));
+  const char *glyph = weatherGlyph(data.currentIcon);
+  lv_label_set_text(currentIcon, currentFont ? glyph : "?");
+  if (currentFont)
+  {
+    // Weather Icons uses three-byte UTF-8 private-use glyphs. Center their ink,
+    // since the font's advance and tall line box include asymmetric whitespace.
+    const auto *bytes = reinterpret_cast<const unsigned char *>(glyph);
+    uint32_t codepoint = ((bytes[0] & 0x0f) << 12) | ((bytes[1] & 0x3f) << 6) | (bytes[2] & 0x3f);
+    lv_font_glyph_dsc_t bounds{};
+    if (lv_font_get_glyph_dsc(currentFont, &bounds, codepoint, 0))
+    {
+      lv_obj_set_style_translate_x(currentIcon, (bounds.adv_w - bounds.box_w) / 2 - bounds.ofs_x, 0);
+      lv_obj_set_style_translate_y(currentIcon, currentFont->base_line + bounds.ofs_y + bounds.box_h / 2 - currentFont->line_height / 2, 0);
+    }
+  }
+  measurement(temperature, data.currentTemperatureF, "\xC2\xB0" "F");
+  char value[24];
+  number(value, sizeof(value), data.feelsLikeF);
+  lv_label_set_text_fmt(feelsLike, "Feels like %s%s", value, std::isfinite(data.feelsLikeF) ? "\xC2\xB0" "F" : "");
+  lv_label_set_text(description, textOr(data.description, "Weather unavailable"));
+  for (int i = 0; i < 5; ++i)
+  {
+    lv_label_set_text(forecast[i].day, textOr(data.forecast[i].day));
+    lv_label_set_text(forecast[i].icon, forecastFont ? weatherGlyph(data.forecast[i].icon) : "?");
+    char high[24], low[24];
+    number(high, sizeof(high), data.forecast[i].highF);
+    number(low, sizeof(low), data.forecast[i].lowF);
+    lv_label_set_text_fmt(forecast[i].temperature, "%s\xC2\xB0 / %s\xC2\xB0", high, low);
+  }
+  lv_label_set_text(metrics[0], textOr(data.sunrise));
+  lv_label_set_text(metrics[1], textOr(data.sunset));
+  measurement(metrics[2], data.windMph, " mph");
+  measurement(metrics[3], data.outdoorHumidity, "%");
+  for (int i = 0; i < 2; ++i) lv_label_set_text(metrics[4 + i], textOr(data.commute[i]));
+  char pm[24];
+  number(value, sizeof(value), data.pm2p5);
+  number(pm, sizeof(pm), data.pm10);
+  lv_label_set_text_fmt(metrics[6], "%s-%s %s", value, pm, textOr(data.pmDescription, ""));
+  number(value, sizeof(value), data.vocIndex);
+  lv_label_set_text_fmt(metrics[7], "%s %s", value, textOr(data.vocDescription, ""));
+  measurement(metrics[8], data.indoorTemperatureF, "\xC2\xB0" "F");
+  measurement(metrics[9], data.indoorHumidity, "%", 1);
+  lv_label_set_text(quote, textOr(data.quote, "Quote unavailable"));
+  lv_label_set_text(author, textOr(data.quoteAuthor, ""));
+  for (int i = 0; i < 2; ++i)
+  {
+    lv_label_set_text(events[i].when, textOr(data.events[i].when, ""));
+    lv_label_set_text(events[i].summary, textOr(data.events[i].summary, i == 0 ? "No upcoming events" : ""));
+  }
+  lv_label_set_text_fmt(footer, "Updated %s  %s", textOr(data.updatedAt),
+      data.connected ? LV_SYMBOL_WIFI : (data.hasCachedContent ? "Offline - cached" : "Offline"));
 }

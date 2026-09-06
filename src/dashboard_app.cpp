@@ -86,26 +86,86 @@ void DashboardApp::initLed()
   pinMode(PIN_UPDATE_STATUS, OUTPUT);
 }
 
+namespace
+{
+void weatherTime(char *buffer, size_t size, const char *format, int64_t timestamp, int offset)
+{
+  buffer[0] = '\0';
+  if (timestamp <= 0) return;
+  time_t local = static_cast<time_t>(timestamp + offset);
+  tm value{};
+  if (gmtime_r(&local, &value)) strftime(buffer, size, format, &value);
+}
+
+float fahrenheit(float kelvin)
+{
+  return std::isfinite(kelvin) && kelvin > 0 ? K_TO_F(kelvin) : unavailableMeasurement;
+}
+
+const char *commuteText(const gmaps_resp_t &response)
+{
+  if (response.rows.empty() || response.rows[0].elements.empty()) return "";
+  const auto &element = response.rows[0].elements[0];
+  if (element.status != "OK") return "";
+  return element.duration_in_traffic.text.length() != 0
+      ? element.duration_in_traffic.text.c_str() : element.duration.text.c_str();
+}
+} // namespace
+
 void DashboardApp::updateDisplay()
 {
   state_.wifiRssi = networkManager_.rssi();
+  DashboardViewData view;
+  char date[48] = {}, sunrise[8], sunset[8], days[5][8] = {}, updated[16] = {};
+  if (state_.currentTime.tm_year > 70)
+    strftime(date, sizeof(date), "%A, %B %d", &state_.currentTime);
+  if (state_.lastSuccessfulUpdateTime.tm_year > 70)
+    strftime(updated, sizeof(updated), "%H:%M:%S", &state_.lastSuccessfulUpdateTime);
+  view.location = CITY_STRING.c_str();
+  view.date = date;
+  view.updatedAt = updated;
+  view.connected = networkManager_.isConnected();
+  view.hasCachedContent = state_.weather.current.dt > 0 || state_.hasCachedDailyContent;
 
-  char date[48];
-  strftime(date, sizeof(date), "%A, %B %-d", &state_.currentTime);
+  const auto &current = state_.weather.current;
+  if (current.dt > 0)
+  {
+    view.description = current.weather.description.c_str();
+    view.currentTemperatureF = fahrenheit(current.temp);
+    view.feelsLikeF = fahrenheit(current.feels_like);
+    view.currentIcon = getCurrentConditionsIcon(current);
+    view.windMph = current.wind_speed * 2.2369363f;
+    view.outdoorHumidity = current.humidity;
+    weatherTime(sunrise, sizeof(sunrise), "%H:%M", current.sunrise, state_.weather.timezone_offset);
+    weatherTime(sunset, sizeof(sunset), "%H:%M", current.sunset, state_.weather.timezone_offset);
+    view.sunrise = sunrise;
+    view.sunset = sunset;
+  }
+  for (int i = 0; i < 5; ++i)
+  {
+    const auto &day = state_.weather.daily[i + 1];
+    if (day.dt <= 0) continue;
+    weatherTime(days[i], sizeof(days[i]), "%a", day.dt, state_.weather.timezone_offset);
+    view.forecast[i] = {days[i], fahrenheit(day.temp.max), fahrenheit(day.temp.min), getForecastIcon(day)};
+  }
+  view.commute[0] = commuteText(state_.commuteToDestination1);
+  view.commute[1] = commuteText(state_.commuteToDestination2);
+  if (state_.hasIndoorReadings)
+  {
+    view.pm2p5 = state_.indoor.massConcentrationPm2p5;
+    view.pm10 = state_.indoor.massConcentrationPm10p0;
+    view.pmDescription = state_.indoor.pmDescription.c_str();
+    view.vocIndex = state_.indoor.vocIndex;
+    view.vocDescription = state_.indoor.vocIndexDescription.c_str();
+    view.indoorTemperatureF = C_TO_F(state_.indoor.ambientTemperature);
+    view.indoorHumidity = state_.indoor.ambientHumidity;
+  }
+  view.quote = state_.quote.text.c_str();
+  view.quoteAuthor = state_.quote.author.c_str();
+  for (size_t i = 0; i < 2 && i < state_.calendar.events.size(); ++i)
+    view.events[i] = {state_.calendar.events[i].startDateTime.c_str(), state_.calendar.events[i].summary.c_str()};
 
-  const owm_current_t &current = state_.weather.current;
-  const owm_daily_t &tomorrow = state_.weather.daily[1];
-  DashboardViewData viewData = {
-      CITY_STRING.c_str(),
-      date,
-      current.weather.description.c_str(),
-      static_cast<int>(std::round(K_TO_F(current.temp))),
-      getCurrentConditionsIcon(current),
-      static_cast<int>(std::round(K_TO_F(tomorrow.temp.max))),
-      static_cast<int>(std::round(K_TO_F(tomorrow.temp.min))),
-      getForecastIcon(tomorrow)};
-
-  updateDashboardView(viewData);
+  updateDashboardView(view);
   refreshDisplay();
 }
 
@@ -132,7 +192,13 @@ DashboardRefreshResult DashboardApp::fetchInfo(bool complete)
       getGoogleMapsDistance(client_, GM_HOME, GM_DEST_1, state_.commuteToDestination1);
   result.commuteToDestination2Status =
       getGoogleMapsDistance(client_, GM_HOME, GM_DEST_2, state_.commuteToDestination2);
-  result.sensorStatus = sensorManager_.readMeasuredValues(state_.indoor);
+  SensorData readings{};
+  result.sensorStatus = sensorManager_.readMeasuredValues(readings);
+  if (result.sensorStatus == 0)
+  {
+    state_.indoor = readings;
+    state_.hasIndoorReadings = true;
+  }
   return result;
 }
 
