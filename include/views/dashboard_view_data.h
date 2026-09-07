@@ -33,7 +33,6 @@ struct DashboardViewData
   const char *date = "";
   const char *description = "";
   float currentTemperatureF = unavailableMeasurement;
-  float feelsLikeF = unavailableMeasurement;
   WeatherIconId currentIcon = WeatherIconId::Unknown;
   ForecastViewData forecast[5];
   const char *sunrise = "";

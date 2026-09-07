@@ -77,7 +77,6 @@ int main()
   data.connected = data.calendarAvailable = data.hasCachedContent = true;
   data.date = "Sunday, September 6";
   data.description = "Scattered clouds";
-  data.feelsLikeF = 59;
   data.sunrise = "07:16";
   data.sunset = "19:31";
   data.windMph = 6;

@@ -23,7 +23,6 @@ int main(int argc, char **argv)
   data.date = "Sunday, December 29";
   data.description = "Fog";
   data.currentTemperatureF = 60;
-  data.feelsLikeF = 59;
   data.currentIcon = WeatherIconId::Fog;
   data.forecast[0] = {"Mon", 72, 59, WeatherIconId::DayCloudy};
   data.forecast[1] = {"Tue", 79, 59, WeatherIconId::ClearDay};
@@ -69,7 +68,6 @@ int main(int argc, char **argv)
     data.location = "A very long location name in the greater Chicago metropolitan area";
     data.description = "Overcast with intermittent rain showers and strong gusty winds continuing through the afternoon and evening.";
     data.currentTemperatureF = -12;
-    data.feelsLikeF = -25;
     data.currentIcon = WeatherIconId::Snow;
     data.forecast[0] = {"Mon", 105, -15, WeatherIconId::ClearDay};
     data.quote = "You have power over your mind, not outside events. Realize this, and you will find strength. This deliberately extended preview text checks that a long quote wraps and ends with an ellipsis inside its own space while both calendar events remain visible below it.";
@@ -90,7 +88,7 @@ int main(int argc, char **argv)
   else if (std::strcmp(scenario, "missing-weather") == 0)
   {
     data.weatherAvailable = false;
-    data.currentTemperatureF = data.feelsLikeF = unavailableMeasurement;
+    data.currentTemperatureF = unavailableMeasurement;
     data.description = "";
     data.sunrise = data.sunset = "";
     data.windMph = data.outdoorHumidity = unavailableMeasurement;

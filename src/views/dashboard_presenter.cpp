@@ -61,7 +61,6 @@ DashboardViewData DashboardPresenter::present(const DashboardState &state,
   {
     view.description = current.weather.description.c_str();
     view.currentTemperatureF = fahrenheit(current.temp);
-    view.feelsLikeF = fahrenheit(current.feels_like);
     view.currentIcon = getCurrentConditionsIcon(current, state.weather.daily[0]);
     view.windMph = current.wind_speed >= 0 ? current.wind_speed * 2.2369363f : unavailableMeasurement;
     view.outdoorHumidity = current.humidity >= 0 && current.humidity <= 100
