@@ -1,10 +1,9 @@
 /*
  * Copyright (C) 2024-2026 Arthur Antunes
- * Copyright (C) 2022-2024 Luke Marzen
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#include "display_utils.h"
+#include "views/weather_icon_mapper.h"
 
 WeatherIconId getCurrentConditionsIcon(const owm_current_t &current, const owm_daily_t &today)
 {

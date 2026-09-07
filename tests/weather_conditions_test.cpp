@@ -1,5 +1,5 @@
 /* Copyright (C) 2026 Arthur Antunes; SPDX-License-Identifier: GPL-3.0-or-later */
-#include "weather_conditions.h"
+#include "views/weather_conditions.h"
 #include <cstdio>
 #include <limits>
 

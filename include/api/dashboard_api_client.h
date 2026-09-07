@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#ifndef __CLIENT_UTILS_H__
-#define __CLIENT_UTILS_H__
+#ifndef DASHBOARD_API_CLIENT_H
+#define DASHBOARD_API_CLIENT_H
 
 #include <Arduino.h>
 #include <ctime>
 #include <WiFi.h>
 
-#include "api_response.h"
+#include "api/api_response.h"
 
 int getOWMonecall(WiFiClientSecure &client, owm_resp_onecall_t &r);
 int getGoogleMapsDistance(WiFiClientSecure &client, const String &origin, const String &destination, gmaps_resp_t &r);

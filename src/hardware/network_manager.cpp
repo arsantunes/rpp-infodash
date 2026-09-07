@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#include "network_manager.h"
+#include "hardware/network_manager.h"
 
 #include <Arduino.h>
 

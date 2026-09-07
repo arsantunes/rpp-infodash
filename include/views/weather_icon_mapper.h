@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "api_response.h"
-#include "weather_conditions.h"
+#include "api/api_response.h"
+#include "views/weather_conditions.h"
 
 WeatherIconId getCurrentConditionsIcon(const owm_current_t &current, const owm_daily_t &today);
 WeatherIconId getForecastIcon(const owm_daily_t &daily);

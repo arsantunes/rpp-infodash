@@ -4,7 +4,7 @@
  */
 
 #include <Arduino.h>
-#include "dashboard_app.h"
+#include "app/dashboard_app.h"
 
 DashboardApp app;
 

@@ -26,9 +26,17 @@ Key differences:
 
 ## Repo layout
 
-- `src/` main application code
-- `include/` project headers (configuration, API response types, rendering helpers)
+- `src/app/` application coordination and refresh scheduling
+- `src/api/` dashboard API requests and response parsing
+- `src/hardware/` e-paper display, Wi-Fi, and sensor integration
+- `src/diagnostics/` serial console and status reporting
+- `src/services/` data collection and time synchronization
+- `src/views/` dashboard view, presentation data, and weather icon selection
+- `src/views/fonts/` generated weather icon fonts
+- `src/main.cpp` firmware entry point
+- `include/` headers mirroring the source folders, plus shared data in `models/` and configuration headers at the root
 - `simulator/` Windows preview using the shared LVGL renderer
+- `tests/` focused host-side tests
 - `pics/` photos
 
 ## Build & flash
@@ -36,6 +44,17 @@ Key differences:
 This is a **PlatformIO** project (see `platformio.ini`).
 
 From VS Code (PlatformIO extension) you can build, upload, and monitor.
+
+## Run the simulator
+
+Use the simulator to preview how the dashboard view will look.
+On Windows, install Visual Studio's **Desktop development with C++** workload, including CMake tools. From the repository root, run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\preview.ps1 normal
+```
+
+The first build needs internet access to download LVGL.
 
 ## Configuration
 

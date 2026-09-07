@@ -1,6 +1,6 @@
 /* Copyright (C) 2026 Arthur Antunes; SPDX-License-Identifier: GPL-3.0-or-later */
-#include "display_helper.h"
-#include "renderer.h"
+#include "hardware/epaper_display.h"
+#include "views/dashboard_view.h"
 #include "config.h"
 #include <lvgl.h>
 #include <algorithm>

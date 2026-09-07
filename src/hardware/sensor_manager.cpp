@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#include "sensor_manager.h"
+#include "hardware/sensor_manager.h"
 #include <SensirionI2CSen5x.h>
 #include <Wire.h>
 

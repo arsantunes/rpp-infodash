@@ -6,21 +6,8 @@
 #ifndef SENSOR_MANAGER_H
 #define SENSOR_MANAGER_H
 
-#include <Wire.h>
 #include "SensirionI2CSen5x.h"
-
-struct SensorData {
-    float massConcentrationPm1p0;
-    float massConcentrationPm2p5;
-    float massConcentrationPm4p0;
-    float massConcentrationPm10p0;
-    float ambientHumidity;
-    float ambientTemperature;
-    float vocIndex;
-    float noxIndex;
-    String vocIndexDescription;
-    String pmDescription;
-};
+#include "models/sensor_data.h"
 
 class SensorManager {
 public:

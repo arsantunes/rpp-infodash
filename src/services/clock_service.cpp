@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#include "clock_service.h"
+#include "services/clock_service.h"
 
 #include <Arduino.h>
 

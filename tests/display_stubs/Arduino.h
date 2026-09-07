@@ -1,4 +1,4 @@
-// Host substitutes for the Arduino APIs used by display_helper.cpp.
+// Host substitutes for the Arduino APIs used by hardware/epaper_display.cpp.
 #pragma once
 #include <cstdint>
 #include <cstdio>

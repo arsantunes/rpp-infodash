@@ -1,6 +1,5 @@
 /*
  * Copyright (C) 2024-2026 Arthur Antunes
- * Copyright (C) 2022-2024 Luke Marzen
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
@@ -16,8 +15,8 @@
 
 // header files
 #include "config.h"
-#include "api_response.h"
-#include "client_utils.h"
+#include "api/api_response.h"
+#include "api/dashboard_api_client.h"
 
 /* Perform an HTTP GET request to OpenWeatherMap's "One Call" API
  * If data is received, it will be parsed and stored in the global variable

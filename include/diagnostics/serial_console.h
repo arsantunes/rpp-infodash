@@ -7,9 +7,9 @@
 
 #include <cstdint>
 
-#include "dashboard_refresh_result.h"
-#include "dashboard_state.h"
-#include "network_manager.h"
+#include "models/dashboard_refresh_result.h"
+#include "models/dashboard_state.h"
+#include "hardware/network_manager.h"
 
 class SerialConsole
 {

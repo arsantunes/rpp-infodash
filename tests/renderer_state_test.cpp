@@ -1,5 +1,5 @@
 /* Copyright (C) 2026 Arthur Antunes; SPDX-License-Identifier: GPL-3.0-or-later */
-#include "renderer.h"
+#include "views/dashboard_view.h"
 #include <lvgl.h>
 #include <cstdio>
 #include <cstring>

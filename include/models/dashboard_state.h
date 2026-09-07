@@ -7,8 +7,8 @@
 
 #include <ctime>
 
-#include "api_response.h"
-#include "sensor_manager.h"
+#include "api/api_response.h"
+#include "models/sensor_data.h"
 
 struct DashboardState
 {

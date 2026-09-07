@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#include "serial_console.h"
+#include "diagnostics/serial_console.h"
 
 #include <Arduino.h>
 #include <cstdio>

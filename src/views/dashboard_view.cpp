@@ -1,14 +1,13 @@
 /*
  * Copyright (C) 2024-2026 Arthur Antunes
- * Copyright (C) 2022-2024 Luke Marzen
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-#include "renderer.h"
+#include "views/dashboard_view.h"
 #include <cmath>
 #include <cstdio>
 #include <initializer_list>
 #include <lvgl.h>
-#include "weather_icons_font.h"
+#include "views/fonts/weather_icons_font.h"
 
 namespace
 {

@@ -3,7 +3,7 @@
  * Copyright (C) 2022-2024 Luke Marzen
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-#include "weather_conditions.h"
+#include "views/weather_conditions.h"
 
 bool isMoonVisible(int64_t now, int64_t rise, int64_t set)
 {

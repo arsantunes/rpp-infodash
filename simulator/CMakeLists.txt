@@ -21,9 +21,9 @@ FetchContent_MakeAvailable(lvgl)
 
 add_executable(dashboard_preview
     main.cpp
-    ../src/weather_conditions.cpp
-    ../src/renderer.cpp
-    ../src/weather_icons_font.cpp
+    ../src/views/weather_conditions.cpp
+    ../src/views/dashboard_view.cpp
+    ../src/views/fonts/weather_icons_font.cpp
 )
 target_compile_features(dashboard_preview PRIVATE cxx_std_17)
 target_include_directories(dashboard_preview PRIVATE ../include)
@@ -37,19 +37,25 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    add_executable(weather_conditions_test ../tests/weather_conditions_test.cpp ../src/weather_conditions.cpp)
+    add_executable(weather_conditions_test ../tests/weather_conditions_test.cpp ../src/views/weather_conditions.cpp)
     target_include_directories(weather_conditions_test PRIVATE ../include)
     target_compile_features(weather_conditions_test PRIVATE cxx_std_17)
     add_test(NAME weather_conditions COMMAND weather_conditions_test)
 
+    add_executable(refresh_policy_test ../tests/refresh_policy_test.cpp
+        ../src/app/refresh_policy.cpp)
+    target_include_directories(refresh_policy_test PRIVATE ../include)
+    target_compile_features(refresh_policy_test PRIVATE cxx_std_17)
+    add_test(NAME refresh_policy COMMAND refresh_policy_test)
+
     add_executable(renderer_state_test ../tests/renderer_state_test.cpp
-        ../src/renderer.cpp ../src/weather_icons_font.cpp)
+        ../src/views/dashboard_view.cpp ../src/views/fonts/weather_icons_font.cpp)
     target_include_directories(renderer_state_test PRIVATE ../include)
     target_compile_features(renderer_state_test PRIVATE cxx_std_17)
     target_link_libraries(renderer_state_test PRIVATE lvgl::lvgl user32 gdi32)
     add_test(NAME renderer_states COMMAND renderer_state_test)
     add_executable(display_bridge_test ../tests/display_bridge_test.cpp
-        ../src/display_helper.cpp ../src/renderer.cpp ../src/weather_icons_font.cpp)
+        ../src/hardware/epaper_display.cpp ../src/views/dashboard_view.cpp ../src/views/fonts/weather_icons_font.cpp)
     target_include_directories(display_bridge_test PRIVATE ../tests/display_stubs ../include)
     target_compile_features(display_bridge_test PRIVATE cxx_std_17)
     target_link_libraries(display_bridge_test PRIVATE lvgl::lvgl user32 gdi32)

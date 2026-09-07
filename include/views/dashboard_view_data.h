@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <limits>
 
-#include "weather_conditions.h"
+#include "views/weather_conditions.h"
 
 constexpr float unavailableMeasurement = std::numeric_limits<float>::quiet_NaN();
 
@@ -58,6 +58,3 @@ struct DashboardViewData
   bool connected = false;
   bool hasCachedContent = false;
 };
-
-void initDashboardView();
-void updateDashboardView(const DashboardViewData &data);

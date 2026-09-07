@@ -2,7 +2,7 @@
  * Weather Icons copyright (c) 2013-2017 Erik Flowers; SIL OFL 1.1.
  * See licenses/weather-icons.txt. Do not edit generated data.
  */
-#include "weather_icons_font.h"
+#include "views/fonts/weather_icons_font.h"
 
 namespace {
 struct Glyph { uint32_t code; const lv_image_dsc_t *image; };

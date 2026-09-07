@@ -8,7 +8,7 @@
 
 #include <lvgl.h>
 
-#include "renderer.h"
+#include "views/dashboard_view.h"
 
 int main(int argc, char **argv)
 {

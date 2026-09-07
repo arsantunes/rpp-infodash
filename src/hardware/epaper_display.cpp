@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#include "display_helper.h"
+#include "hardware/epaper_display.h"
 
 #include <Arduino.h>
 #if defined(PICO_RP2040)
