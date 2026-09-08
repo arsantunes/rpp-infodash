@@ -53,7 +53,6 @@ struct DashboardViewData
   const char *updatedAt = "";
   bool weatherAvailable = false;
   bool calendarAvailable = false;
-  bool weatherStale = false;
+  // Connectivity observed during the last refresh, retained until the next one.
   bool connected = false;
-  bool hasCachedContent = false;
 };

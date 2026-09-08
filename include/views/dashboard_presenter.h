@@ -13,8 +13,7 @@ class DashboardPresenter
 {
 public:
   DashboardViewData present(const DashboardState &state,
-                            const DashboardRefreshResult &refresh,
-                            bool connected);
+                            const DashboardRefreshResult &refresh);
 
 private:
   char date_[48] = {};

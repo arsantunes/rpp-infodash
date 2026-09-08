@@ -15,10 +15,7 @@ public:
 
   bool isRetryDue(uint32_t nowMs) const;
   bool shouldRefresh(const tm &lastSuccessfulUpdate, const tm &currentTime,
-                     bool hasWeather, uint32_t nowMs) const;
-  bool needsDailyContent(const tm &lastSuccessfulUpdate,
-                         const tm &currentTime, bool hasCalendar,
-                         bool hasQuote) const;
+                     bool hasWeather, bool lastRefreshSucceeded, uint32_t nowMs) const;
   void recordAttempt(uint32_t nowMs);
 
 private:

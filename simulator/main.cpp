@@ -48,7 +48,6 @@ int main(int argc, char **argv)
   data.events[1] = {"1 Jan @ 12:00", "Party at Nay"};
   data.updatedAt = "20:28:45";
   data.connected = true;
-  data.hasCachedContent = true;
   data.weatherAvailable = true;
   data.calendarAvailable = true;
 

@@ -70,6 +70,7 @@ struct EventWidgets
 } events[2];
 
 lv_obj_t *footer;
+lv_obj_t *wifiSlash;
 
 // METRIC_GLYPHS_BEGIN
 constexpr const char *sunriseGlyph = "\xEF\x81\x91";
@@ -389,9 +390,21 @@ void createQuoteAndCalendar()
 
 void createFooter()
 {
-  footer = createLabel(lv_screen_active(), &lv_font_montserrat_12);
-  placeInGrid(footer, 1, 3);
-  lv_obj_set_style_text_align(footer, LV_TEXT_ALIGN_RIGHT, 0);
+  auto *container = createPanel(lv_screen_active());
+  placeInGrid(container, 1, 3);
+  lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(container, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER,
+                        LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(container, 6, 0);
+  footer = createLabel(container, &lv_font_montserrat_12);
+  auto *wifi = createPanel(container);
+  lv_obj_set_size(wifi, 18, 18);
+  auto *glyph = createLabel(wifi, &lv_font_montserrat_12, LV_SYMBOL_WIFI);
+  lv_obj_center(glyph);
+  // A font slash works with the Pico's simple monochrome renderer, which
+  // deliberately disables LVGL's more expensive diagonal line drawing.
+  wifiSlash = createLabel(wifi, &lv_font_montserrat_20, "/");
+  lv_obj_center(wifiSlash);
 }
 
 void setCurrentWeatherGlyph(WeatherIconId icon)
@@ -519,23 +532,16 @@ void updateQuoteAndCalendar(const DashboardViewData &data)
 
 void updateFooter(const DashboardViewData &data)
 {
-  const char *status;
-  if (data.connected)
-  {
-    status = data.weatherStale ? "Weather cached" : LV_SYMBOL_WIFI;
-  }
-  else
-  {
-    status = data.hasCachedContent ? "Offline - cached" : "Offline - no data";
-  }
+  if (data.connected) lv_obj_add_flag(wifiSlash, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_remove_flag(wifiSlash, LV_OBJ_FLAG_HIDDEN);
 
   if (textOr(data.updatedAt, "")[0])
   {
-    lv_label_set_text_fmt(footer, "Updated %s  %s", data.updatedAt, status);
+    lv_label_set_text_fmt(footer, "Updated %s", data.updatedAt);
   }
   else
   {
-    lv_label_set_text_fmt(footer, "Not updated  %s", status);
+    lv_label_set_text(footer, "Not updated");
   }
 }
 } // namespace

@@ -17,24 +17,11 @@ void DashboardApp::init()
   initLed();
   clockService_.begin();
   sensorManager_.initSensor();
-  wl_status_t wifiStatus = networkManager_.connect();
-  state_.wifiRssi = networkManager_.rssi();
   initDisplay();
   initDashboardView();
   client_.setInsecure();
 
-  refreshPolicy_.recordAttempt(millis());
-  lastRefreshResult_.wifiConnected = wifiStatus == WL_CONNECTED;
-  if (wifiStatus == WL_CONNECTED)
-  {
-    lastRefreshResult_ = dataService_.refresh(state_, RefreshScope::IncludeDailyContent,
-                                              millis(), true);
-    if (lastRefreshResult_.essentialDataSucceeded())
-    {
-      state_.lastSuccessfulUpdateTime = state_.currentTime;
-    }
-  }
-  updateDisplay();
+  refresh();
   serialConsole_.tick(state_, lastRefreshResult_, networkManager_);
 }
 
@@ -48,35 +35,11 @@ void DashboardApp::tick()
   clockService_.update(state_.currentTime);
   const uint32_t nowMs = millis();
   if (refreshPolicy_.shouldRefresh(state_.lastSuccessfulUpdateTime, state_.currentTime,
-                                   state_.weather.current.dt > 0, nowMs))
+                                   state_.weather.current.dt > 0,
+                                   lastRefreshResult_.essentialDataSucceeded(), nowMs))
   {
-    refreshPolicy_.recordAttempt(nowMs);
-
-    if (!networkManager_.isConnected())
-    {
-      networkManager_.connect();
-      state_.wifiRssi = networkManager_.rssi();
-    }
-
-    if (networkManager_.isConnected())
-    {
-      digitalWrite(PIN_UPDATE_STATUS, HIGH);
-      const RefreshScope scope = refreshPolicy_.needsDailyContent(
-          state_.lastSuccessfulUpdateTime, state_.currentTime,
-          state_.hasCalendarResponse, state_.quote.text.length() != 0)
-          ? RefreshScope::IncludeDailyContent : RefreshScope::Regular;
-      refresh(scope);
-      if (lastRefreshResult_.essentialDataSucceeded())
-      {
-        state_.lastSuccessfulUpdateTime = state_.currentTime;
-      }
-    }
-
-    updateDisplay();
+    refresh();
   }
-
-  // Refresh once when connectivity changes, retaining the existing content.
-  if (networkManager_.isConnected() != displayedConnected_) updateDisplay();
 
   serialConsole_.tick(state_, lastRefreshResult_, networkManager_);
 }
@@ -90,16 +53,20 @@ void DashboardApp::initLed()
 void DashboardApp::updateDisplay()
 {
   state_.wifiRssi = networkManager_.rssi();
-  DashboardViewData view = presenter_.present(state_, lastRefreshResult_,
-                                               networkManager_.isConnected());
-  displayedConnected_ = view.connected;
+  DashboardViewData view = presenter_.present(state_, lastRefreshResult_);
   Serial.printf("[display] updating widgets; free heap: %d bytes\n", rp2040.getFreeHeap());
   updateDashboardView(view);
   refreshDisplay();
 }
 
-void DashboardApp::refresh(RefreshScope scope)
+void DashboardApp::refresh()
 {
-  lastRefreshResult_ = dataService_.refresh(state_, scope, millis(),
+  const uint32_t attemptedAtMs = millis();
+  refreshPolicy_.recordAttempt(attemptedAtMs);
+  digitalWrite(PIN_UPDATE_STATUS, HIGH);
+  if (!networkManager_.isConnected()) networkManager_.connect();
+  lastRefreshResult_ = dataService_.refresh(state_, attemptedAtMs,
                                             networkManager_.isConnected());
+  updateDisplay();
+  digitalWrite(PIN_UPDATE_STATUS, LOW);
 }

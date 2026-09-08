@@ -159,13 +159,12 @@ void SerialConsole::printHeartbeat(const DashboardState &state,
   formatClockTime(state.currentTime, currentTime, sizeof(currentTime));
   formatUptime(uptime, sizeof(uptime));
 
-  Serial.printf("[%s] up=%s wifi=%s rssi=%d refresh=%s daily=%s weather=%d sensor=%u\n",
+  Serial.printf("[%s] up=%s wifi=%s rssi=%d refresh=%s weather=%d sensor=%u\n",
                 currentTime,
                 uptime,
                 network.isConnected() ? "connected" : "disconnected",
                 network.rssi(),
                 refreshStatus(refresh),
-                state.hasCachedDailyContent ? "cached" : "missing",
                 refresh.weatherStatus,
                 refresh.sensorStatus);
 }
@@ -179,12 +178,11 @@ void SerialConsole::printRefreshEvent(const DashboardRefreshResult &refresh)
                 refresh.weatherStatus,
                 refresh.sensorStatus);
 
-  if (refresh.optionalContentRequested)
-  {
-    Serial.printf(" quote=%d calendar=%d",
-                  refresh.quoteStatus,
-                  refresh.calendarStatus);
-  }
+  if (refresh.quoteRequested) Serial.printf(" quote=%d", refresh.quoteStatus);
+  else Serial.print(" quote=not-requested");
+  Serial.printf(" calendar=%d commute1=%d commute2=%d",
+                refresh.calendarStatus,
+                refresh.commuteToDestination1Status, refresh.commuteToDestination2Status);
   Serial.println();
 }
 
@@ -208,8 +206,6 @@ void SerialConsole::printState(const DashboardState &state,
                 network.isConnected() ? "connected" : "disconnected");
   Serial.printf("%-22s %d dBm\n", "WiFi RSSI:", network.rssi());
   Serial.printf("%-22s %s\n", "IP address:", network.ipAddress().c_str());
-  Serial.printf("%-22s %s\n", "Daily content:",
-                state.hasCachedDailyContent ? "cached" : "missing");
   Serial.printf("%-22s %s\n", "Last successful:", lastSuccessfulUpdate);
 
   if (refresh.attempted)
@@ -223,19 +219,19 @@ void SerialConsole::printState(const DashboardState &state,
     Serial.printf("%-22s never\n", "Last attempt:");
   }
 
-  const bool dataRequested = refresh.attempted && refresh.wifiConnected;
+  const bool dataRequested = refresh.networkDataRequested;
   printOperationStatus("Weather status:", dataRequested, refresh.weatherStatus);
   printOperationStatus("Quote status:",
-                       dataRequested && refresh.optionalContentRequested,
+                       refresh.quoteRequested,
                        refresh.quoteStatus);
   printOperationStatus("Calendar status:",
-                       dataRequested && refresh.optionalContentRequested,
+                       dataRequested,
                        refresh.calendarStatus);
   printOperationStatus("Commute 1 status:", dataRequested,
                        refresh.commuteToDestination1Status);
   printOperationStatus("Commute 2 status:", dataRequested,
                        refresh.commuteToDestination2Status);
-  printOperationStatus("Sensor status:", dataRequested, refresh.sensorStatus);
+  printOperationStatus("Sensor status:", refresh.attempted, refresh.sensorStatus);
 
   if (refresh.weatherStatus == 200)
   {
@@ -247,7 +243,7 @@ void SerialConsole::printState(const DashboardState &state,
                   state.weather.current.humidity);
   }
 
-  if (dataRequested && refresh.sensorStatus == 0)
+  if (refresh.attempted && refresh.sensorStatus == 0)
   {
     const float indoorTemperatureF =
         state.indoor.ambientTemperature * 9.0f / 5.0f + 32.0f;

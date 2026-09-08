@@ -5,6 +5,8 @@
 #include <lvgl.h>
 #include <algorithm>
 #include <cstdio>
+#include <fstream>
+#include <string>
 #include <unordered_map>
 #include <src/draw/lv_draw_buf_private.h>
 
@@ -29,7 +31,7 @@ void releaseImage(void *ptr) { untrack(ptr); imageFree(ptr); }
 }
 
 
-int main()
+int main(int argc, char **argv)
 {
   int failures = 0;
   auto check = [&](bool result, const char *name) {
@@ -74,7 +76,7 @@ int main()
   data.weatherAvailable = true;
   data.currentTemperatureF = 60;
   data.currentIcon = WeatherIconId::DayCloudy;
-  data.connected = data.calendarAvailable = data.hasCachedContent = true;
+  data.connected = data.calendarAvailable = true;
   data.date = "Sunday, September 6";
   data.description = "Scattered clouds";
   data.sunrise = "07:16";
@@ -98,6 +100,31 @@ int main()
         "shared dashboard produces monochrome pixels");
   check(myScreen.flushes == 3 && myScreen.invalidPoints == 0,
         "dashboard flush stays inside the panel");
+  const auto connectedPixels = myScreen.blackPixels;
+  auto exportFrame = [&](const char *name) {
+    if (argc != 2) return;
+    std::ofstream file(std::string(argv[1]) + "/" + name + ".pgm", std::ios::binary);
+    file << "P5\n" << SCREEN_WIDTH << " " << SCREEN_HEIGTH << "\n255\n";
+    for (bool black : myScreen.blackPixels) file.put(black ? 0 : 255);
+    check(bool(file), "preview frame exported");
+  };
+  exportFrame("connected");
+  data.connected = false;
+  updateDashboardView(data);
+  refreshDisplay();
+  int footerChanges = 0, otherChanges = 0;
+  for (int y = 0; y < SCREEN_HEIGTH; ++y)
+    for (int x = 0; x < SCREEN_WIDTH; ++x)
+      if (connectedPixels[y * SCREEN_WIDTH + x] != myScreen.blackPixels[y * SCREEN_WIDTH + x]) {
+        if (x >= 760 && y >= 448) ++footerChanges;
+        else ++otherChanges;
+      }
+  check(footerChanges > 0 && otherChanges == 0, "offline state changes only the footer icon pixels");
+  exportFrame("disconnected");
+  data.connected = true;
+  updateDashboardView(data);
+  refreshDisplay();
+  check(connectedPixels == myScreen.blackPixels, "recovery removes the slash without leftover pixels");
   for (int icon = 0; icon <= static_cast<int>(WeatherIconId::Unknown); ++icon) {
     data.currentIcon = static_cast<WeatherIconId>(icon);
     for (auto &day : data.forecast) day.icon = data.currentIcon;

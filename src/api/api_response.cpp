@@ -6,6 +6,7 @@
 
 #include <vector>
 #include <limits>
+#include <utility>
 #include <ArduinoJson.h>
 #include "api/api_response.h"
 #include "config.h"
@@ -53,7 +54,8 @@ DeserializationError deserializeOneCall(WiFiClient &json,
   }
 
   // Reject an unusable response before replacing cached weather.
-  if (!doc["current"]["dt"].is<int64_t>() || doc["current"]["dt"].as<int64_t>() <= 0)
+  if (!doc["current"]["dt"].is<int64_t>() || doc["current"]["dt"].as<int64_t>() <= 0 ||
+      !doc["current"]["temp"].is<float>() || doc["current"]["temp"].as<float>() <= 0)
     return DeserializationError::InvalidInput;
   const float missing = std::numeric_limits<float>::quiet_NaN();
   // A shorter forecast must not retain days from the previous response.
@@ -148,6 +150,7 @@ DeserializationError deserializeOneCall(WiFiClient &json,
   }
 
 #if DISPLAY_ALERTS
+  r.alerts.clear();
   i = 0;
   for (JsonObject alerts : doc["alerts"].as<JsonArray>())
   {
@@ -231,16 +234,28 @@ DeserializationError deserializeGoogleMapsResponse(WiFiClient &json, gmaps_resp_
     return error; // Return the error if deserialization fails
   }
 
+  if (doc["status"] != "OK" || !doc["rows"].is<JsonArray>() ||
+      doc["rows"].size() != 1 || !doc["rows"][0]["elements"].is<JsonArray>() ||
+      doc["rows"][0]["elements"].size() != 1)
+    return DeserializationError::InvalidInput;
+  JsonObject route = doc["rows"][0]["elements"][0];
+  if (route["status"] != "OK" ||
+      !route["duration"]["text"].is<const char *>() ||
+      route["duration"]["text"].as<String>().length() == 0 ||
+      !route["duration"]["value"].is<int>() || route["duration"]["value"].as<int>() < 0)
+    return DeserializationError::InvalidInput;
+
+  gmaps_resp_t parsed;
   // Parse destination addresses
   for (const char *address : doc["destination_addresses"].as<JsonArray>())
   {
-    response.destination_addresses.push_back(String(address));
+    parsed.destination_addresses.push_back(String(address));
   }
 
   // Parse origin addresses
   for (const char *address : doc["origin_addresses"].as<JsonArray>())
   {
-    response.origin_addresses.push_back(String(address));
+    parsed.origin_addresses.push_back(String(address));
   }
 
   // Parse rows and elements
@@ -269,11 +284,13 @@ DeserializationError deserializeGoogleMapsResponse(WiFiClient &json, gmaps_resp_
       newElement.status = element["status"].as<const char *>();
       newRow.elements.push_back(newElement);
     }
-    response.rows.push_back(newRow);
+    parsed.rows.push_back(newRow);
   }
 
   // Parse overall status
-  response.status = doc["status"].as<const char *>();
+  parsed.status = doc["status"].as<const char *>();
+
+  response = std::move(parsed);
 
   return error;
 }
@@ -295,21 +312,20 @@ DeserializationError deserializeGoogleCalendarResponse(WiFiClient &json, gcal_re
 
   if (!doc["items"].is<JsonArray>()) return DeserializationError::InvalidInput;
 
+  gcal_resp_t parsed;
   for (JsonObject item : doc["items"].as<JsonArray>())
   {
     gcal_event_t event;
     event.summary = item["summary"].as<String>();
     String dateTime = item["start"]["dateTime"] | item["start"]["date"] | "";
-    if (dateTime.length() == 0) {
-      continue; 
-    }
+    if (dateTime.length() < 10) return DeserializationError::InvalidInput;
 
     // Format the date
-    int year = dateTime.substring(0, 4).toInt();
     int month = dateTime.substring(5, 7).toInt();
     int day = dateTime.substring(8, 10).toInt();
     const char *months[] = {"Invalid", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-    if (month < 1 || month > 12 || day < 1 || day > 31) continue;
+    if (month < 1 || month > 12 || day < 1 || day > 31)
+      return DeserializationError::InvalidInput;
     String formattedDate = String(day) + " " + months[month];
 
     // Format time if present
@@ -321,8 +337,9 @@ DeserializationError deserializeGoogleCalendarResponse(WiFiClient &json, gcal_re
 
     event.startDateTime = formattedDate;
     
-    response.events.push_back(event);
+    parsed.events.push_back(event);
   }
 
+  response = std::move(parsed);
   return error;
 }

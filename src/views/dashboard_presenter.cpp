@@ -39,10 +39,10 @@ const char *commuteText(const gmaps_resp_t &response)
 } // namespace
 
 DashboardViewData DashboardPresenter::present(const DashboardState &state,
-                                              const DashboardRefreshResult &refresh,
-                                              bool connected)
+                                              const DashboardRefreshResult &refresh)
 {
   DashboardViewData view;
+  date_[0] = updatedAt_[0] = '\0';
   if (state.currentTime.tm_year > 70)
     strftime(date_, sizeof(date_), "%A, %B %d", &state.currentTime);
   if (state.lastSuccessfulUpdateTime.tm_year > 70)
@@ -50,11 +50,9 @@ DashboardViewData DashboardPresenter::present(const DashboardState &state,
   view.location = CITY_STRING.c_str();
   view.date = date_;
   view.updatedAt = updatedAt_;
-  view.connected = connected;
+  view.connected = refresh.wifiConnected;
   view.weatherAvailable = state.weather.current.dt > 0;
   view.calendarAvailable = state.hasCalendarResponse;
-  view.weatherStale = view.weatherAvailable && refresh.weatherStatus != 200;
-  view.hasCachedContent = view.weatherAvailable || state.hasCachedDailyContent;
 
   const auto &current = state.weather.current;
   if (view.weatherAvailable)

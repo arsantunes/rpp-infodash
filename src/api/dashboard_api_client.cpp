@@ -179,7 +179,7 @@ int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
         quote.text = doc["text"].as<String>();
         quote.author = doc["author"].as<String>();
         rxSuccess = true;
-        Serial.println("[quote] received daily quote");
+        Serial.println("[quote] received quote");
       }
       else
       {
@@ -239,12 +239,10 @@ int getNextEvents(WiFiClientSecure &client, gcal_resp_t &response, time_t curren
 
     if (httpResponse == HTTP_CODE_OK)
     {
-      gcal_resp_t parsedResponse;
-      jsonErr = deserializeGoogleCalendarResponse(http.getStream(), parsedResponse);
+      jsonErr = deserializeGoogleCalendarResponse(http.getStream(), response);
 
       if (!jsonErr)
       {
-        response = parsedResponse;
         rxSuccess = true;
       }
       else

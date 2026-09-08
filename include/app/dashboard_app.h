@@ -27,7 +27,7 @@ public:
 private:
   void initLed();
   void updateDisplay();
-  void refresh(RefreshScope scope);
+  void refresh();
 
   WiFiClientSecure client_;
   NetworkManager networkManager_;
@@ -39,5 +39,4 @@ private:
   RefreshPolicy refreshPolicy_;
   DashboardState state_;
   DashboardRefreshResult lastRefreshResult_;
-  bool displayedConnected_ = false;
 };

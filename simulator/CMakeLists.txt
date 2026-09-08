@@ -48,6 +48,21 @@ if(BUILD_TESTING)
     target_compile_features(refresh_policy_test PRIVATE cxx_std_17)
     add_test(NAME refresh_policy COMMAND refresh_policy_test)
 
+    set(ARDUINOJSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.pio/libdeps/rpipicow/ArduinoJson/src"
+        CACHE PATH "ArduinoJson headers for the data refresh tests")
+    if(NOT EXISTS "${ARDUINOJSON_INCLUDE_DIR}/ArduinoJson.h")
+        message(FATAL_ERROR "Run pio run to install ArduinoJson, or set ARDUINOJSON_INCLUDE_DIR.")
+    endif()
+    add_executable(data_refresh_test ../tests/data_refresh_test.cpp
+        ../src/services/dashboard_data_service.cpp ../src/api/dashboard_api_client.cpp
+        ../src/api/api_response.cpp ../src/app/refresh_policy.cpp
+        ../src/views/dashboard_presenter.cpp ../src/views/weather_icon_mapper.cpp
+        ../src/views/weather_conditions.cpp)
+    target_include_directories(data_refresh_test PRIVATE ../tests/data_stubs ../include "${ARDUINOJSON_INCLUDE_DIR}")
+    target_compile_features(data_refresh_test PRIVATE cxx_std_17)
+    target_compile_definitions(data_refresh_test PRIVATE ARDUINOJSON_ENABLE_ARDUINO_STRING=1)
+    add_test(NAME data_refresh COMMAND data_refresh_test)
+
     add_executable(renderer_state_test ../tests/renderer_state_test.cpp
         ../src/views/dashboard_view.cpp ../src/views/fonts/weather_icons_font.cpp)
     target_include_directories(renderer_state_test PRIVATE ../include)

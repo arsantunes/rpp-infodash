@@ -12,19 +12,13 @@
 #include "models/dashboard_state.h"
 #include "hardware/sensor_manager.h"
 
-enum class RefreshScope
-{
-  Regular,
-  IncludeDailyContent,
-};
-
 class DashboardDataService
 {
 public:
   DashboardDataService(WiFiClientSecure &client, ClockService &clock,
                        SensorManager &sensor);
 
-  DashboardRefreshResult refresh(DashboardState &state, RefreshScope scope,
+  DashboardRefreshResult refresh(DashboardState &state,
                                  uint32_t attemptedAtMs, bool wifiConnected);
 
 private:

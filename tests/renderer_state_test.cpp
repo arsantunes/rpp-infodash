@@ -20,6 +20,15 @@ uint32_t objectCount(lv_obj_t *object)
     count += objectCount(lv_obj_get_child(object, i));
   return count;
 }
+bool visibleSlash(lv_obj_t *object)
+{
+  if (lv_obj_check_type(object, &lv_label_class) &&
+      std::strcmp(lv_label_get_text(object), "/") == 0)
+    return !lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN);
+  for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i)
+    if (visibleSlash(lv_obj_get_child(object, i))) return true;
+  return false;
+}
 }
 
 int main()
@@ -36,10 +45,11 @@ int main()
   };
   check(hasText(screen, "Calendar unavailable"), "unknown calendar");
   check(hasText(screen, "Quote unavailable"), "missing quote");
-  check(hasText(screen, "Not updated  Offline - no data"), "cold-start status");
+  check(hasText(screen, "Not updated") && hasText(screen, LV_SYMBOL_WIFI) && visibleSlash(screen),
+        "cold-start status uses crossed-out Wi-Fi");
 
   DashboardViewData data;
-  data.connected = data.weatherAvailable = data.calendarAvailable = data.hasCachedContent = true;
+  data.connected = data.weatherAvailable = data.calendarAvailable = true;
   data.currentTemperatureF = 0; // Zero is a valid measurement.
   data.currentIcon = WeatherIconId::Unknown;
   data.quote = "A quote kept alongside events";
@@ -56,11 +66,12 @@ int main()
   check(hasText(screen, "A quote kept alongside events") && hasText(screen, "Second event"), "quote and both events coexist");
   data.connected = false;
   updateDashboardView(data);
-  check(hasText(screen, "Updated 12:00  Offline - cached") && hasText(screen, "First event"), "disconnect keeps cached content");
+  check(hasText(screen, "Updated 12:00") && hasText(screen, "First event") && visibleSlash(screen),
+        "disconnect keeps cached content and timestamp with crossed-out Wi-Fi");
   data.connected = true;
-  data.weatherStale = true;
   updateDashboardView(data);
-  check(hasText(screen, "Updated 12:00  Weather cached"), "failed weather refresh while online");
+  check(hasText(screen, "Updated 12:00") && hasText(screen, LV_SYMBOL_WIFI) && !visibleSlash(screen),
+        "cached content while connected keeps normal Wi-Fi");
   data.events[0] = {};
   data.events[1] = {};
   updateDashboardView(data);

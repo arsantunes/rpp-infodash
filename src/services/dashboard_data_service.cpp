@@ -18,7 +18,6 @@ DashboardDataService::DashboardDataService(WiFiClientSecure &client,
 }
 
 DashboardRefreshResult DashboardDataService::refresh(DashboardState &state,
-                                                      RefreshScope scope,
                                                       uint32_t attemptedAtMs,
                                                       bool wifiConnected)
 {
@@ -27,21 +26,43 @@ DashboardRefreshResult DashboardDataService::refresh(DashboardState &state,
   result.attemptedAtMs = attemptedAtMs;
   result.wifiConnected = wifiConnected;
   result.timeUpdated = clock_.update(state.currentTime);
-  result.weatherStatus = getOWMonecall(client_, state.weather);
-  result.optionalContentRequested = scope == RefreshScope::IncludeDailyContent;
-
-  if (result.optionalContentRequested)
+  result.networkDataRequested = wifiConnected;
+  const bool hasClock = result.timeUpdated && state.currentTime.tm_year > 70;
+  // If the first quote arrived before clock sync, keep it for the first known day.
+  if (hasClock && state.quote.text.length() != 0 && state.lastSuccessfulQuoteTime.tm_year <= 70)
+    state.lastSuccessfulQuoteTime = state.currentTime;
+  const bool needsQuote = state.quote.text.length() == 0 || (hasClock &&
+      (state.lastSuccessfulQuoteTime.tm_year != state.currentTime.tm_year ||
+       state.lastSuccessfulQuoteTime.tm_mon != state.currentTime.tm_mon ||
+       state.lastSuccessfulQuoteTime.tm_mday != state.currentTime.tm_mday));
+  // Remember any observed Wi-Fi loss, even if it reconnects before the end.
+  auto recordConnectivity = [&](int status) {
+    const bool wifiError = status <= -512 && status > -768;
+    if (wifiError || WiFi.status() != WL_CONNECTED) result.wifiConnected = false;
+  };
+  recordConnectivity(0);
+  if (wifiConnected)
   {
-    result.quoteStatus = getStoicQuote(client_, state.quote);
+    result.weatherStatus = getOWMonecall(client_, state.weather);
+    recordConnectivity(result.weatherStatus);
+    if (needsQuote)
+    {
+      result.quoteRequested = true;
+      result.quoteStatus = getStoicQuote(client_, state.quote);
+      recordConnectivity(result.quoteStatus);
+      if (result.quoteStatus == 200 && hasClock)
+        state.lastSuccessfulQuoteTime = state.currentTime;
+    }
     result.calendarStatus = getNextEvents(client_, state.calendar, clock_.epochTime());
+    recordConnectivity(result.calendarStatus);
     if (result.calendarStatus == 200) state.hasCalendarResponse = true;
-    if (result.dailyContentSucceeded()) state.hasCachedDailyContent = true;
+    result.commuteToDestination1Status =
+        getGoogleMapsDistance(client_, GM_HOME, GM_DEST_1, state.commuteToDestination1);
+    recordConnectivity(result.commuteToDestination1Status);
+    result.commuteToDestination2Status =
+        getGoogleMapsDistance(client_, GM_HOME, GM_DEST_2, state.commuteToDestination2);
+    recordConnectivity(result.commuteToDestination2Status);
   }
-
-  result.commuteToDestination1Status =
-      getGoogleMapsDistance(client_, GM_HOME, GM_DEST_1, state.commuteToDestination1);
-  result.commuteToDestination2Status =
-      getGoogleMapsDistance(client_, GM_HOME, GM_DEST_2, state.commuteToDestination2);
 
   Serial.printf("[sensor] reading; free heap: %d bytes\n", rp2040.getFreeHeap());
   SensorData readings{};
@@ -53,5 +74,8 @@ DashboardRefreshResult DashboardDataService::refresh(DashboardState &state,
     state.indoor = readings;
     state.hasIndoorReadings = true;
   }
+  recordConnectivity(0);
+  if (result.essentialDataSucceeded())
+    state.lastSuccessfulUpdateTime = state.currentTime;
   return result;
 }
