@@ -63,6 +63,13 @@ if(BUILD_TESTING)
     target_compile_definitions(data_refresh_test PRIVATE ARDUINOJSON_ENABLE_ARDUINO_STRING=1)
     add_test(NAME data_refresh COMMAND data_refresh_test)
 
+    add_executable(api_client_test ../tests/api_client_test.cpp
+        ../src/api/dashboard_api_client.cpp ../src/api/api_response.cpp)
+    target_include_directories(api_client_test PRIVATE ../tests/data_stubs ../include "${ARDUINOJSON_INCLUDE_DIR}")
+    target_compile_features(api_client_test PRIVATE cxx_std_17)
+    target_compile_definitions(api_client_test PRIVATE ARDUINOJSON_ENABLE_ARDUINO_STRING=1)
+    add_test(NAME api_client COMMAND api_client_test)
+
     add_executable(renderer_state_test ../tests/renderer_state_test.cpp
         ../src/views/dashboard_view.cpp ../src/views/fonts/weather_icons_font.cpp)
     target_include_directories(renderer_state_test PRIVATE ../include)

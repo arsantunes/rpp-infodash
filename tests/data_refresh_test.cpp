@@ -13,8 +13,7 @@ void check(bool condition, const char *name) {
 }
 const char *weather = R"({"current":{"dt":1788793200,"temp":300,"weather":[{"id":800,"icon":"01d"}]},"daily":[{"dt":1788793200},{"dt":1788879600,"temp":{"min":290,"max":305}}]})";
 const char *quote = R"({"text":"New quote","author":"Author"})";
-// The current Calendar client passes a raw chunked stream to its parser.
-const char *calendar = "100\r\n{\"items\":[{\"summary\":\"New event\",\"start\":{\"date\":\"2026-09-08\"}}]}\r\n0\r\n\r\n";
+const char *calendar = R"({"items":[{"summary":"New event","start":{"date":"2026-09-08"}}]})";
 std::string commute(const char *duration) {
   return std::string(R"({"status":"OK","rows":[{"elements":[{"status":"OK","duration":{"text":")") +
       duration + R"(","value":600}}]}]})";
@@ -54,7 +53,7 @@ int main()
 
   // A retry fetches hourly sources while retaining the daily quote.
   clock.now.tm_hour = 11;
-  queue(503, "", 3); queue(200, "2\r\n{\"items\":[]}\r\n");
+  queue(503, "", 3); queue(200, R"({"items":[]})");
   queue(200, commute("11 mins")); queue(200, commute("21 mins"));
   const size_t before = httpRequests.size();
   result = service.refresh(state, 300100, true);
@@ -140,7 +139,7 @@ int main()
           state.commuteToDestination1.rows.size() == 1 &&
           state.commuteToDestination1.rows[0].elements[0].duration.text == "Updated commute", "repeated commute updates replace cache");
   }
-  for (const char *body : {"10\r\n{", "10\r\n{}", "10\r\n{\"items\":[{}]}"}) {
+  for (const char *body : {"{", "{}", R"({"items":[{}]})"}) {
     auto stream = input(body);
     check(bool(deserializeGoogleCalendarResponse(stream, state.calendar)) && state.calendar.events.size() == 1,
           "invalid calendar preserves events");

@@ -8,6 +8,7 @@
 #include <Arduino.h>
 
 #include "api/dashboard_api_client.h"
+#include "api/api_status.h"
 #include "config.h"
 
 DashboardDataService::DashboardDataService(WiFiClientSecure &client,
@@ -37,8 +38,8 @@ DashboardRefreshResult DashboardDataService::refresh(DashboardState &state,
        state.lastSuccessfulQuoteTime.tm_mday != state.currentTime.tm_mday));
   // Remember any observed Wi-Fi loss, even if it reconnects before the end.
   auto recordConnectivity = [&](int status) {
-    const bool wifiError = status <= -512 && status > -768;
-    if (wifiError || WiFi.status() != WL_CONNECTED) result.wifiConnected = false;
+    if (ApiStatus::isWifiError(status) || WiFi.status() != WL_CONNECTED)
+      result.wifiConnected = false;
   };
   recordConnectivity(0);
   if (wifiConnected)

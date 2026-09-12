@@ -295,13 +295,21 @@ DeserializationError deserializeGoogleMapsResponse(WiFiClient &json, gmaps_resp_
   return error;
 }
 
+DeserializationError deserializeStoicQuote(WiFiClient &json, stoic_quote_t &quote)
+{
+  JsonDocument doc;
+  DeserializationError error = deserializeJson(doc, json);
+  if (error) return error;
+  if (!doc["text"].is<String>() || doc["text"].as<String>().length() == 0)
+    return DeserializationError::InvalidInput;
+
+  quote.text = doc["text"].as<String>();
+  quote.author = doc["author"].as<String>();
+  return error;
+}
+
 DeserializationError deserializeGoogleCalendarResponse(WiFiClient &json, gcal_resp_t &response)
 {
-  // Read and discard the chunk size line (chunk size in hex followed by \r\n) 
-  // due to 'transfer-encoding chunked'
-  String chunkSizeStr = json.readStringUntil('\r');
-  json.read(); // Consume '\n'
-
   JsonDocument doc;
   DeserializationError error = deserializeJson(doc, json);
 

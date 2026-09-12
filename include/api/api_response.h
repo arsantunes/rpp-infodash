@@ -254,6 +254,8 @@ typedef struct
   String author; // The author of the quote
 } stoic_quote_t;
 
+DeserializationError deserializeStoicQuote(WiFiClient &json, stoic_quote_t &quote);
+
 ////// Google Calendar //////
 typedef struct
 {
