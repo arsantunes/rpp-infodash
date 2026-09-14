@@ -10,7 +10,7 @@
 #include "config.h"
 
 ClockService::ClockService()
-    : timeClient_(ntpUdp_, "pool.ntp.org", UTC_IN_SECONDS, 600000)
+    : timeClient_(ntpUdp_, "pool.ntp.org", 0, 600000)
 {
 }
 
@@ -29,12 +29,12 @@ bool ClockService::update(tm &timeInfo)
     return false;
   }
 
-  time_t rawTime = timeClient_.getEpochTime();
-  gmtime_r(&rawTime, &timeInfo);
+  const time_t localTime = utcEpochTime() + UTC_IN_SECONDS;
+  gmtime_r(&localTime, &timeInfo);
   return true;
 }
 
-time_t ClockService::epochTime()
+time_t ClockService::utcEpochTime() const
 {
   return timeClient_.getEpochTime();
 }

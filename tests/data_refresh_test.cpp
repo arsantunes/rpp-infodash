@@ -21,10 +21,10 @@ std::string commute(const char *duration) {
 void queue(int status, const std::string &body, int attempts = 1) {
   for (int i = 0; i < attempts; ++i) httpResponses.push_back({status, body});
 }
-void fullSuccess(bool includeQuote = false) {
+void fullSuccess(bool includeQuote = false, bool includeCalendar = true) {
   queue(200, weather);
   if (includeQuote) queue(200, quote);
-  queue(200, calendar);
+  if (includeCalendar) queue(200, calendar);
   queue(200, commute("10 mins")); queue(200, commute("20 mins"));
 }
 WiFiClient input(const std::string &body) { WiFiClient client; client.body = body; return client; }
@@ -44,6 +44,7 @@ int main()
   auto result = service.refresh(state, 100, true);
   check(result.attempted && result.attemptedAtMs == 100 && result.essentialDataSucceeded(), "successful attempt recorded");
   check(httpRequests.size() == 5 && httpResponses.empty(), "full refresh requests every API");
+  check(result.calendarRequested && result.calendarStatus == 200, "calendar request recorded with a valid clock");
   check(state.quote.text == "New quote" && state.calendar.events.size() == 1 &&
         state.commuteToDestination2.rows[0].elements[0].duration.text == "20 mins", "independent sources loaded");
   check(state.hasIndoorReadings && sensor.reads == 1 && state.indoor.ambientTemperature == 23, "sensor loaded");
@@ -106,11 +107,16 @@ int main()
   check(!presenter.present(state, result).connected, "post-failure reconnection waits for next refresh");
 
   clock.valid = false;
-  fullSuccess();
+  const auto beforeUnsyncedRequests = httpRequests.size();
+  fullSuccess(false, false);
   result = service.refresh(state, 1500100, true);
   check(!result.essentialDataSucceeded() && result.wifiConnected && state.lastSuccessfulUpdateTime.tm_hour == 11,
         "clock failure preserves timestamp and triggers retry");
-  check(httpResponses.empty(), "clock failure still attempts all API sources");
+  check(!result.calendarRequested && result.calendarStatus == 0 &&
+        httpRequests.size() - beforeUnsyncedRequests == 3 && httpResponses.empty(),
+        "clock failure skips calendar while weather and commutes still run");
+  check(state.hasCalendarResponse && state.calendar.events.size() == 1 &&
+        state.calendar.events[0].summary == "New event", "unsynced clock preserves cached calendar");
   clock.valid = true;
   fullSuccess();
   result = service.refresh(state, 1800100, true);
@@ -182,11 +188,13 @@ int main()
   // A startup quote without a clock must not change on each recovery attempt.
   DashboardState unsynced;
   clock.valid = false;
-  fullSuccess(true);
+  fullSuccess(true, false);
   result = service.refresh(unsynced, 6900100, true);
   check(result.quoteRequested && unsynced.quote.text == "New quote" &&
         unsynced.lastSuccessfulQuoteTime.tm_year == 0, "missing quote loads before clock sync");
-  fullSuccess();
+  check(!result.calendarRequested && !unsynced.hasCalendarResponse && unsynced.calendar.events.empty(),
+        "unsynced startup leaves calendar unavailable");
+  fullSuccess(false, false);
   result = service.refresh(unsynced, 7200100, true);
   check(!result.quoteRequested, "unknown clock retains existing quote on retries");
   clock.valid = true;
@@ -194,6 +202,8 @@ int main()
   result = service.refresh(unsynced, 7500100, true);
   check(!result.quoteRequested && unsynced.lastSuccessfulQuoteTime.tm_year == clock.now.tm_year,
         "first clock sync dates existing quote without replacing it");
+  check(result.calendarRequested && result.calendarStatus == 200 && unsynced.hasCalendarResponse,
+        "first clock sync enables calendar requests");
   unsynced.quote.text = "";
   fullSuccess(true);
   result = service.refresh(unsynced, 7800100, true);

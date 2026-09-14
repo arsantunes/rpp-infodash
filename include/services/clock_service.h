@@ -16,8 +16,9 @@ public:
   ClockService();
 
   void begin();
+  // Populate local display/scheduling fields once NTP has synchronized.
   bool update(tm &timeInfo);
-  time_t epochTime();
+  time_t utcEpochTime() const;
 
 private:
   WiFiUDP ntpUdp_;

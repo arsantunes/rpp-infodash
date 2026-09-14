@@ -70,6 +70,14 @@ if(BUILD_TESTING)
     target_compile_definitions(api_client_test PRIVATE ARDUINOJSON_ENABLE_ARDUINO_STRING=1)
     add_test(NAME api_client COMMAND api_client_test)
 
+    add_executable(clock_service_test ../tests/clock_service_test.cpp
+        ../src/services/clock_service.cpp ../src/api/dashboard_api_client.cpp ../src/api/api_response.cpp)
+    target_include_directories(clock_service_test PRIVATE ../tests/clock_stubs ../include
+        ../tests/data_stubs "${ARDUINOJSON_INCLUDE_DIR}")
+    target_compile_features(clock_service_test PRIVATE cxx_std_17)
+    target_compile_definitions(clock_service_test PRIVATE ARDUINOJSON_ENABLE_ARDUINO_STRING=1)
+    add_test(NAME clock_service COMMAND clock_service_test)
+
     add_executable(renderer_state_test ../tests/renderer_state_test.cpp
         ../src/views/dashboard_view.cpp ../src/views/fonts/weather_icons_font.cpp)
     target_include_directories(renderer_state_test PRIVATE ../include)

@@ -180,8 +180,9 @@ void SerialConsole::printRefreshEvent(const DashboardRefreshResult &refresh)
 
   if (refresh.quoteRequested) Serial.printf(" quote=%d", refresh.quoteStatus);
   else Serial.print(" quote=not-requested");
-  Serial.printf(" calendar=%d commute1=%d commute2=%d",
-                refresh.calendarStatus,
+  if (refresh.calendarRequested) Serial.printf(" calendar=%d", refresh.calendarStatus);
+  else Serial.print(" calendar=not-requested");
+  Serial.printf(" commute1=%d commute2=%d",
                 refresh.commuteToDestination1Status, refresh.commuteToDestination2Status);
   Serial.println();
 }
@@ -225,7 +226,7 @@ void SerialConsole::printState(const DashboardState &state,
                        refresh.quoteRequested,
                        refresh.quoteStatus);
   printOperationStatus("Calendar status:",
-                       dataRequested,
+                       refresh.calendarRequested,
                        refresh.calendarStatus);
   printOperationStatus("Commute 1 status:", dataRequested,
                        refresh.commuteToDestination1Status);

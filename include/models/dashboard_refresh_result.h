@@ -17,6 +17,7 @@ struct DashboardRefreshResult
   int quoteStatus = 0;
   bool quoteRequested = false;
   int calendarStatus = 0;
+  bool calendarRequested = false;
   int commuteToDestination1Status = 0;
   int commuteToDestination2Status = 0;
   uint16_t sensorStatus = 0;

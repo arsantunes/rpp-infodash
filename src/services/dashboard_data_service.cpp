@@ -54,9 +54,17 @@ DashboardRefreshResult DashboardDataService::refresh(DashboardState &state,
       if (result.quoteStatus == 200 && hasClock)
         state.lastSuccessfulQuoteTime = state.currentTime;
     }
-    result.calendarStatus = getNextEvents(client_, state.calendar, clock_.epochTime());
-    recordConnectivity(result.calendarStatus);
-    if (result.calendarStatus == 200) state.hasCalendarResponse = true;
+    if (hasClock)
+    {
+      result.calendarRequested = true;
+      result.calendarStatus = getNextEvents(client_, state.calendar, clock_.utcEpochTime());
+      recordConnectivity(result.calendarStatus);
+      if (result.calendarStatus == 200) state.hasCalendarResponse = true;
+    }
+    else
+    {
+      Serial.println("[calendar] skipped: clock is not synchronized");
+    }
     result.commuteToDestination1Status =
         getGoogleMapsDistance(client_, GM_HOME, GM_DEST_1, state.commuteToDestination1);
     recordConnectivity(result.commuteToDestination1Status);

@@ -5,5 +5,5 @@ public:
   bool valid = true;
   tm now{};
   bool update(tm &time) { if (valid) time = now; return valid; }
-  time_t epochTime() { return 1788793200; }
+  time_t utcEpochTime() const { return 1788793200; }
 };
