@@ -10,6 +10,7 @@
 #include "api/dashboard_api_client.h"
 #include "api/api_status.h"
 #include "config.h"
+#include "models/clock_time.h"
 
 DashboardDataService::DashboardDataService(WiFiClientSecure &client,
                                            ClockService &clock,
@@ -28,14 +29,12 @@ DashboardRefreshResult DashboardDataService::refresh(DashboardState &state,
   result.wifiConnected = wifiConnected;
   result.timeUpdated = clock_.update(state.currentTime);
   result.networkDataRequested = wifiConnected;
-  const bool hasClock = result.timeUpdated && state.currentTime.tm_year > 70;
+  const bool hasClock = result.timeUpdated && isClockValid(state.currentTime);
   // If the first quote arrived before clock sync, keep it for the first known day.
-  if (hasClock && state.quote.text.length() != 0 && state.lastSuccessfulQuoteTime.tm_year <= 70)
+  if (hasClock && state.quote.text.length() != 0 && !isClockValid(state.lastSuccessfulQuoteTime))
     state.lastSuccessfulQuoteTime = state.currentTime;
   const bool needsQuote = state.quote.text.length() == 0 || (hasClock &&
-      (state.lastSuccessfulQuoteTime.tm_year != state.currentTime.tm_year ||
-       state.lastSuccessfulQuoteTime.tm_mon != state.currentTime.tm_mon ||
-       state.lastSuccessfulQuoteTime.tm_mday != state.currentTime.tm_mday));
+      !isSameDate(state.lastSuccessfulQuoteTime, state.currentTime));
   // Remember any observed Wi-Fi loss, even if it reconnects before the end.
   auto recordConnectivity = [&](int status) {
     if (ApiStatus::isWifiError(status) || WiFi.status() != WL_CONNECTED)

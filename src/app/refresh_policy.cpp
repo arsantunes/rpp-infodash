@@ -4,6 +4,7 @@
  */
 
 #include "app/refresh_policy.h"
+#include "models/clock_time.h"
 
 bool RefreshPolicy::isRetryDue(uint32_t nowMs) const
 {
@@ -15,12 +16,10 @@ bool RefreshPolicy::shouldRefresh(const tm &lastSuccessfulUpdate,
                                   bool lastRefreshSucceeded, uint32_t nowMs) const
 {
   if (!isRetryDue(nowMs)) return false;
-  if (!hasWeather || currentTime.tm_year <= 70) return true;
+  if (!hasWeather || !isClockValid(currentTime)) return true;
 
   const bool isUpdateHour = currentTime.tm_hour >= 6 && currentTime.tm_hour <= 22;
-  const bool needsHourlyUpdate = lastSuccessfulUpdate.tm_year != currentTime.tm_year ||
-      lastSuccessfulUpdate.tm_mon != currentTime.tm_mon ||
-      lastSuccessfulUpdate.tm_mday != currentTime.tm_mday ||
+  const bool needsHourlyUpdate = !isSameDate(lastSuccessfulUpdate, currentTime) ||
       lastSuccessfulUpdate.tm_hour != currentTime.tm_hour;
   return isUpdateHour && (!lastRefreshSucceeded || needsHourlyUpdate);
 }

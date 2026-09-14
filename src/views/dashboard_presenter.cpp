@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "config.h"
+#include "models/clock_time.h"
 #include "views/weather_icon_mapper.h"
 
 namespace
@@ -43,9 +44,9 @@ DashboardViewData DashboardPresenter::present(const DashboardState &state,
 {
   DashboardViewData view;
   date_[0] = updatedAt_[0] = '\0';
-  if (state.currentTime.tm_year > 70)
+  if (isClockValid(state.currentTime))
     strftime(date_, sizeof(date_), "%A, %B %d", &state.currentTime);
-  if (state.lastSuccessfulUpdateTime.tm_year > 70)
+  if (isClockValid(state.lastSuccessfulUpdateTime))
     strftime(updatedAt_, sizeof(updatedAt_), "%H:%M:%S", &state.lastSuccessfulUpdateTime);
   view.location = CITY_STRING.c_str();
   view.date = date_;

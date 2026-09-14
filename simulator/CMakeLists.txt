@@ -78,6 +78,11 @@ if(BUILD_TESTING)
     target_compile_definitions(clock_service_test PRIVATE ARDUINOJSON_ENABLE_ARDUINO_STRING=1)
     add_test(NAME clock_service COMMAND clock_service_test)
 
+    add_executable(sensor_manager_test ../tests/sensor_manager_test.cpp ../src/hardware/sensor_manager.cpp)
+    target_include_directories(sensor_manager_test PRIVATE ../tests/sensor_stubs ../include ../tests/data_stubs)
+    target_compile_features(sensor_manager_test PRIVATE cxx_std_17)
+    add_test(NAME sensor_manager COMMAND sensor_manager_test)
+
     add_executable(renderer_state_test ../tests/renderer_state_test.cpp
         ../src/views/dashboard_view.cpp ../src/views/fonts/weather_icons_font.cpp)
     target_include_directories(renderer_state_test PRIVATE ../include)

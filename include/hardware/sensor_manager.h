@@ -8,6 +8,7 @@
 
 #include "SensirionI2CSen5x.h"
 #include "models/sensor_data.h"
+#include "hardware/sensor_status.h"
 
 class SensorManager {
 public:

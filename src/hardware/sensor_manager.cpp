@@ -37,6 +37,11 @@ uint16_t SensorManager::readMeasuredValues(SensorData &data)
         delay(100);
     }
 
+    if (!dataReady)
+    {
+        return SensorStatus::readinessTimeout;
+    }
+
     uint16_t error = sen5x.readMeasuredValues(data.massConcentrationPm1p0, data.massConcentrationPm2p5,
                                               data.massConcentrationPm4p0, data.massConcentrationPm10p0,
                                               data.ambientHumidity, data.ambientTemperature, data.vocIndex, data.noxIndex);
@@ -67,13 +72,13 @@ String SensorManager::getVocIndexDescription(float vocIndex)
     }
 }
 
-String SensorManager::getPmDescription(float massConcentrationPm10p0)
+String SensorManager::getPmDescription(float massConcentrationPm2p5)
 {
-    if (massConcentrationPm10p0 < 55)
+    if (massConcentrationPm2p5 < 55)
     {
         return "Good";
     }
-    else if (massConcentrationPm10p0 < 155)
+    else if (massConcentrationPm2p5 < 155)
     {
         return "Poor";
     }

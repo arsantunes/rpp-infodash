@@ -11,7 +11,6 @@
 
 wl_status_t NetworkManager::connect()
 {
-  wifiRssi_ = 0;
   WiFi.mode(WIFI_STA);
   Serial.print("[network] connecting to configured Wi-Fi");
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -34,7 +33,6 @@ wl_status_t NetworkManager::connect()
     return WL_CONNECT_FAILED;
   }
 
-  wifiRssi_ = WiFi.RSSI();
   Serial.println("[network] connected; IP: " + WiFi.localIP().toString());
   return WL_CONNECTED;
 }
@@ -43,7 +41,6 @@ void NetworkManager::disconnect()
 {
   WiFi.disconnect();
   WiFi.mode(WIFI_OFF);
-  wifiRssi_ = 0;
 }
 
 bool NetworkManager::isConnected() const
