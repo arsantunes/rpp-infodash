@@ -13,7 +13,7 @@ void check(bool condition, const char *name) {
   if (!condition) { std::fprintf(stderr, "FAIL: %s\n", name); ++failures; }
 }
 const char *weather = R"({"current":{"dt":1788793200,"temp":300,"weather":[{"id":800,"icon":"01d"}]},"daily":[{"dt":1788793200},{"dt":1788879600,"temp":{"min":290,"max":305}}]})";
-const char *quote = R"({"text":"New quote","author":"Author"})";
+const char *quote = R"({"data":{"author":"Author","quote":"New quote"}})";
 const char *calendar = R"({"items":[{"summary":"New event","start":{"date":"2026-09-08"}}]})";
 std::string commute(const char *duration) {
   return std::string(R"({"status":"OK","rows":[{"elements":[{"status":"OK","duration":{"text":")") +
@@ -224,9 +224,9 @@ void calendarAndQuoteParsersPreserveCache()
     check(bool(deserializeGoogleCalendarResponse(stream, f.state.calendar)) && f.state.calendar.events.size() == 1,
           "invalid calendar preserves events");
   }
-  queue(200, R"({"text":""})");
-  queue(200, R"({"text":"  \t\n"})");
-  queue(200, R"({"text":null})");
+  queue(200, R"({"data":{"quote":""}})");
+  queue(200, R"({"data":{"quote":"  \t\n"}})");
+  queue(200, R"({"data":{"quote":null}})");
   check(getStoicQuote(f.client, f.state.quote) != 200 && f.state.quote.text == "New quote", "invalid quote retains cache");
 }
 
@@ -247,11 +247,12 @@ void dailyQuoteRetriesIndependently()
   policy.recordAttempt(2100100);
   check(!policy.shouldRefresh(f.state.lastSuccessfulUpdateTime, f.state.currentTime, true,
                              result.essentialDataSucceeded(), 2400100), "quote failure alone waits until next hour");
-  queue(503, "", 3); queue(200, R"({"text":"Next day's quote"})"); queue(200, calendar);
+  queue(503, "", 3); queue(200, R"({"data":{"quote":"Next day's quote"}})"); queue(200, calendar);
   queue(200, commute("10 mins")); queue(200, commute("20 mins"));
   result = f.service.refresh(f.state, 5700100, true);
   check(result.quoteRequested && result.quoteStatus == 200 && !result.essentialDataSucceeded() &&
-        f.state.quote.text == "Next day's quote" && f.state.lastSuccessfulQuoteTime.tm_mday == 8,
+        f.state.quote.text == "Next day's quote" && f.state.quote.author == "" &&
+        f.state.lastSuccessfulQuoteTime.tm_mday == 8,
         "daily quote success is recorded even when weather fails");
   fullSuccess();
   result = f.service.refresh(f.state, 6000100, true);

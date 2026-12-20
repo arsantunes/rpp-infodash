@@ -90,7 +90,7 @@ int getGoogleMapsDistance(WiFiClientSecure &client, const String &origin,
 int getStoicQuote(WiFiClientSecure &client, stoic_quote_t &quote)
 {
   Serial.println("[quote] requesting daily quote");
-  return requestJson(client, "https://www.stoic-quotes.com/api/quote", quote,
+  return requestJson(client, "https://stoic.tekloon.net/stoic-quote", quote,
                      deserializeStoicQuote);
 }
 

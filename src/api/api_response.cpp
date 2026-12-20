@@ -285,12 +285,13 @@ DeserializationError deserializeStoicQuote(WiFiClient &json, stoic_quote_t &quot
   JsonDocument doc;
   DeserializationError error = deserializeJson(doc, json);
   if (error) return error;
-  const char *text = doc["text"] | "";
+  JsonObjectConst data = doc["data"];
+  const char *text = data["quote"] | "";
   if (text[std::strspn(text, " \r\n\t")] == '\0')
     return DeserializationError::InvalidInput;
 
   quote.text = text;
-  quote.author = doc["author"] | "";
+  quote.author = data["author"] | "";
   return error;
 }
 

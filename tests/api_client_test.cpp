@@ -39,7 +39,7 @@ struct Fixture
   }
 };
 
-const char *quoteBody = R"({"text":"New quote","author":"New author"})";
+const char *quoteBody = R"({"data":{"author":"New author","quote":"New quote"}})";
 
 void allEndpointsUseSharedTransport()
 {
@@ -55,6 +55,8 @@ void allEndpointsUseSharedTransport()
   check(getOWMonecall(fixture.client, weather) == 200, "weather endpoint succeeds");
   check(getGoogleMapsDistance(fixture.client, "home", "office", commute) == 200, "commute endpoint succeeds");
   check(getStoicQuote(fixture.client, quote) == 200, "quote endpoint succeeds");
+  check(!httpRequests.empty() && httpRequests.back() == "https://stoic.tekloon.net/stoic-quote",
+        "quote request uses the Tekloon endpoint");
   check(getNextEvents(fixture.client, calendar, 1788793200) == 200, "plain calendar JSON succeeds");
   check(calendar.events.size() == 1 && calendar.events[0].summary == "Meeting" &&
         calendar.events[0].startDateTime == "8 Sep @9:05", "timed event is parsed");
@@ -86,7 +88,7 @@ void failedAttemptsPreserveQuote()
   {
     Fixture fixture;
     stoic_quote_t quote{"Cached quote", "Cached author"};
-    for (int i = 0; i < 3; ++i) httpResponses.push_back({status, R"({"text":""})"});
+    for (int i = 0; i < 3; ++i) httpResponses.push_back({status, R"({"data":{"quote":""}})"});
     const int expected = status == 200
         ? ApiStatus::jsonError(DeserializationError::InvalidInput) : status;
     check(getStoicQuote(fixture.client, quote) == expected, "last failure returned after three attempts");

@@ -71,7 +71,7 @@ int main() {
   check(renders == displays && httpRequests.size() == requests + 3,
         "missing data retries leave unchanged panel alone");
   testSensor.next.ambientTemperature = 20;
-  queue(200, R"({"text":"Recovered quote","author":"Author"})");
+  queue(200, R"({"data":{"author":"Author","quote":"Recovered quote"}})");
   tickAt(190);
   check(std::string(view.quote) == "Recovered quote" && view.indoorTemperatureF == 68 &&
         renders == displays + 1 && httpRequests.size() == requests + 4 && ntpUpdates == 1,
@@ -112,7 +112,7 @@ int main() {
   testMillis = boot + RefreshPolicy::retryIntervalMs;
   overnight.tick();
   check(!view.connected && !view.quote[0], "Wi-Fi loss during a quote-only retry reaches the display");
-  queue(200, R"({"text":"Overnight quote"})");
+  queue(200, R"({"data":{"quote":"Overnight quote"}})");
   testMillis = boot + 2 * RefreshPolicy::retryIntervalMs;
   overnight.tick();
   check(view.connected && std::string(view.quote) == "Overnight quote" &&

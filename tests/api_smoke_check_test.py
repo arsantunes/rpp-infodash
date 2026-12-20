@@ -48,6 +48,7 @@ class ApiSmokeCheckTest(unittest.TestCase):
     def test_requests_match_endpoints_and_preserve_encoded_addresses(self):
         requests = dict(checker.build_requests(self.config))
         self.assertEqual(len(requests), 5)
+        self.assertEqual(requests["Quote"], "https://stoic.tekloon.net/stoic-quote")
         weather = parse_qs(urlsplit(requests["Weather"]).query)
         self.assertEqual(weather["exclude"], ["minutely,hourly,alerts"])
         self.assertEqual(weather["units"], ["standard"])
