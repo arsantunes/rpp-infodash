@@ -58,7 +58,9 @@ int requestJson(WiFiClientSecure &client, const String &url, Response &response,
     http.end();
     client.stop();
     Serial.printf("[http] status: %d; free heap: %d bytes\n", status, rp2040.getFreeHeap());
-    if (!initialized || status == HTTP_CODE_OK) return status;
+    // Repeating the same redirect, bad credentials or rate limit immediately wastes requests.
+    if (!initialized || status == HTTP_CODE_OK ||
+        (status >= 300 && status < 500 && status != 408)) return status;
   }
   return status;
 }

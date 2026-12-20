@@ -21,8 +21,6 @@ DeserializationError deserializeOneCall(WiFiClient &json,
   JsonDocument filter;
   filter["timezone_offset"] = true;
   filter["current"]  = true;
-  filter["minutely"] = false;
-  filter["hourly"]   = false; // The dashboard displays only the daily forecast.
   filter["daily"]    = true;
 #if !DISPLAY_ALERTS
   filter["alerts"]   = false;
@@ -91,20 +89,6 @@ DeserializationError deserializeOneCall(WiFiClient &json,
   r.current.weather.main        = current_weather["main"]       .as<const char *>();
   r.current.weather.description = current_weather["description"].as<const char *>();
   r.current.weather.icon        = current_weather["icon"]       .as<const char *>();
-
-  // minutely forecast is currently unused
-  // i = 0;
-  // for (JsonObject minutely : doc["minutely"].as<JsonArray>())
-  // {
-  //   r.minutely[i].dt            = minutely["dt"]           .as<int64_t>();
-  //   r.minutely[i].precipitation = minutely["precipitation"].as<float>();
-
-  //   if (i == OWM_NUM_MINUTELY - 1)
-  //   {
-  //     break;
-  //   }
-  //   ++i;
-  // }
 
   i = 0;
   for (JsonObject daily : doc["daily"].as<JsonArray>())

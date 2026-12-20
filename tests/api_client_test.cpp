@@ -109,6 +109,19 @@ void initializationFailureCleansUp()
   check(testMillis == 0, "initialization failure returns immediately");
 }
 
+void avoidImmediateRetries()
+{
+  for (const int status : {301, 401, 403, 429})
+  {
+    Fixture fixture;
+    stoic_quote_t quote{"Cached quote", "Author"};
+    httpResponses.push_back({status, ""});
+    check(getStoicQuote(fixture.client, quote) == status && quote.text == "Cached quote",
+          "redirect and client errors keep the quote and defer new requests");
+    fixture.checkAttempts(1);
+  }
+}
+
 void wifiFailuresStopRequests()
 {
   {
@@ -165,6 +178,7 @@ int main()
   retriesRecoverAndCleanUp();
   failedAttemptsPreserveQuote();
   initializationFailureCleansUp();
+  avoidImmediateRetries();
   wifiFailuresStopRequests();
   calendarResponsesPreserveOrReplaceCache();
   return failures ? 1 : 0;
