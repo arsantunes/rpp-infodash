@@ -67,7 +67,8 @@ Copy the template header and fill in your Wi‑Fi credentials, API keys, and loc
 
 ## Refresh and cached data
 
-- Refreshes at startup and hourly from 06:00 through 22:59; the Stoic quote updates daily.
-- Wi-Fi, weather, or clock failures retry after five minutes. Overnight recovery continues only while weather or time is missing.
-- Failed updates keep each source's cached data. Cache is lost on reboot; indoor sensors work offline.
-- The footer shows the last successful weather update and Wi-Fi status from the latest attempt.
+- Refreshes at startup and hourly from 06:00 through 22:59. Quotes update daily.
+- Retries Wi-Fi, weather, and clock failures every five minutes. Reconnects if all APIs are unreachable.
+- Missing weather, time, quotes, or indoor temperatures trigger five-minute retries even overnight.
+- Cached data lasts until reboot. Indoor sensors work offline.
+- The footer shows Wi-Fi status and the last successful weather update.

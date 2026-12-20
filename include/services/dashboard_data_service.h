@@ -20,6 +20,8 @@ public:
 
   DashboardRefreshResult refresh(DashboardState &state,
                                  uint32_t attemptedAtMs, bool wifiConnected);
+  bool refreshQuote(DashboardState &state, DashboardRefreshResult &result);
+  bool refreshIndoor(DashboardState &state, DashboardRefreshResult &result);
 
 private:
   WiFiClientSecure &client_;

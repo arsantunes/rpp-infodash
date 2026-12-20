@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <cmath>
 #include <ctime>
 
 #include "api/api_response.h"
@@ -25,4 +26,9 @@ struct DashboardState
     tm currentTime = {};
     tm lastSuccessfulUpdateTime = {};
     tm lastSuccessfulQuoteTime = {};
+
+    bool hasIndoorTemperature() const
+    {
+        return hasIndoorReadings && std::isfinite(indoor.ambientTemperature);
+    }
 };

@@ -185,7 +185,8 @@ void weatherParserPreservesCache()
   Fixture f;
   f.seedCache();
   // Parser regressions: malformed/API-error responses cannot destroy good values.
-  for (const char *body : {"{", "{}", R"({"current":{"dt":1}})"}) {
+  for (const char *body : {"{", "{}", R"({"current":{"dt":1}})",
+                           R"({"current":{"dt":1,"temp":1e80}})"}) {
     auto stream = input(body);
     check(bool(deserializeOneCall(stream, f.state.weather)) && f.state.weather.current.dt == 1788793200,
           "invalid weather retains cached response");
@@ -223,7 +224,9 @@ void calendarAndQuoteParsersPreserveCache()
     check(bool(deserializeGoogleCalendarResponse(stream, f.state.calendar)) && f.state.calendar.events.size() == 1,
           "invalid calendar preserves events");
   }
-  queue(200, R"({"text":""})", 3);
+  queue(200, R"({"text":""})");
+  queue(200, R"({"text":"  \t\n"})");
+  queue(200, R"({"text":null})");
   check(getStoicQuote(f.client, f.state.quote) != 200 && f.state.quote.text == "New quote", "invalid quote retains cache");
 }
 

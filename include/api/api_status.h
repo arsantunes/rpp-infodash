@@ -20,4 +20,9 @@ constexpr bool isWifiError(int status)
 {
   return status <= wifiError(0) && status > wifiError(256);
 }
+
+constexpr bool isTransportError(int status)
+{
+  return status < 0 && status > jsonError(0);
+}
 } // namespace ApiStatus

@@ -17,9 +17,8 @@ void checkOffset(int64_t offset, time_t epoch, const char *expectedLocal, const 
   ntpTimeSet = false;
   ntpUpdateSucceeded = true;
   ClockService clock;
-  clock.begin();
   tm local{};
-  check(clock.update(local), "synchronized clock supplies local time");
+  check(clock.update(local, true), "synchronized clock supplies local time");
   char formatted[25];
   strftime(formatted, sizeof(formatted), "%Y-%m-%dT%H:%M:%S", &local);
   check(std::strcmp(formatted, expectedLocal) == 0, "local fields apply offset across date boundaries");
@@ -42,20 +41,26 @@ void unsynchronizedClockPreservesLocalTime() {
   ntpUpdateSucceeded = false;
   ClockService clock;
   tm local{};
-  check(!clock.update(local) && local.tm_year == 0, "startup clock stays invalid before NTP sync");
+  ntpUpdates = ntpStops = 0;
+  check(!clock.update(local, false) && local.tm_year == 0, "offline startup clock stays invalid");
+  for (int i = 0; i < 7200; ++i) clock.readLocalTime(local);
+  check(ntpUpdates == 0, "two hours of offline ticks never touch the network");
+  check(!clock.update(local, true) && ntpUpdates == 1 && ntpStops == 1,
+        "unsuccessful sync closes UDP until the next refresh");
 
   ntpEpoch = 1788793200;
   ntpUpdateSucceeded = true;
-  check(clock.update(local) && local.tm_year == 126 && local.tm_hour == 9, "NTP sync recovers local clock");
+  check(clock.update(local, true) && local.tm_year == 126 && local.tm_hour == 9, "NTP sync recovers local clock");
+  check(ntpUpdates == 2 && ntpStops == 2, "success also releases the UDP socket");
   ntpTimeSet = false;
   ntpUpdateSucceeded = false;
-  check(!clock.update(local) && local.tm_year == 126 && local.tm_hour == 9,
+  check(!clock.update(local, true) && local.tm_year == 126 && local.tm_hour == 9,
         "unavailable clock preserves previous local fields");
 
   // NTPClient can return false between updates or on a later network failure.
   ntpTimeSet = true;
   ntpEpoch += 3600;
-  check(clock.update(local) && local.tm_hour == 10,
+  check(clock.update(local, false) && local.tm_hour == 10 && ntpUpdates == 3,
         "previously synchronized time remains usable without a fresh NTP response");
 }
 }

@@ -15,9 +15,8 @@ class ClockService
 public:
   ClockService();
 
-  void begin();
-  // Populate local display/scheduling fields once NTP has synchronized.
-  bool update(tm &timeInfo);
+  bool update(tm &timeInfo, bool wifiConnected);
+  bool readLocalTime(tm &timeInfo) const;
   time_t utcEpochTime() const;
 
 private:

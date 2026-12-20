@@ -60,5 +60,13 @@ int main()
   result.timeUpdated = true;
   result.weatherStatus = 500;
   check(!result.essentialDataSucceeded(), "weather failure triggers retry");
+  result.networkDataRequested = true;
+  result.commuteToDestination1Status = result.commuteToDestination2Status = -11;
+  check(!result.needsReconnect(), "server response keeps the connection");
+  result.weatherStatus = -1;
+  check(result.needsReconnect(), "transport failures across all requested hosts require rejoining");
+  result.quoteRequested = true;
+  result.quoteStatus = ApiStatus::jsonError(3);
+  check(!result.needsReconnect(), "malformed data still proves the server was reachable");
   return failures ? 1 : 0;
 }

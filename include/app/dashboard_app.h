@@ -28,6 +28,7 @@ private:
   void initLed();
   void updateDisplay();
   void refresh();
+  void retryMissing(uint32_t nowMs);
 
   WiFiClientSecure client_;
   NetworkManager networkManager_;

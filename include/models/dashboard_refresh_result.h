@@ -6,6 +6,7 @@
 #pragma once
 
 #include <cstdint>
+#include "api/api_status.h"
 
 struct DashboardRefreshResult
 {
@@ -26,5 +27,15 @@ struct DashboardRefreshResult
   bool essentialDataSucceeded() const
   {
     return wifiConnected && timeUpdated && weatherStatus == 200;
+  }
+
+  // A link can stay associated even though no server is reachable.
+  bool needsReconnect() const
+  {
+    return networkDataRequested && ApiStatus::isTransportError(weatherStatus) &&
+        (!quoteRequested || ApiStatus::isTransportError(quoteStatus)) &&
+        (!calendarRequested || ApiStatus::isTransportError(calendarStatus)) &&
+        ApiStatus::isTransportError(commuteToDestination1Status) &&
+        ApiStatus::isTransportError(commuteToDestination2Status);
   }
 };

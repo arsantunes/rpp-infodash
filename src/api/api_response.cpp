@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+#include <cmath>
+#include <cstring>
 #include <vector>
 #include <limits>
 #include <utility>
@@ -54,10 +56,12 @@ DeserializationError deserializeOneCall(WiFiClient &json,
   }
 
   // Reject an unusable response before replacing cached weather.
-  if (!doc["current"]["dt"].is<int64_t>() || doc["current"]["dt"].as<int64_t>() <= 0 ||
-      !doc["current"]["temp"].is<float>() || doc["current"]["temp"].as<float>() <= 0)
-    return DeserializationError::InvalidInput;
   const float missing = std::numeric_limits<float>::quiet_NaN();
+  JsonObject current = doc["current"];
+  const float temperature = current["temp"] | missing;
+  if (!current["dt"].is<int64_t>() || current["dt"].as<int64_t>() <= 0 ||
+      !std::isfinite(temperature) || temperature <= 0)
+    return DeserializationError::InvalidInput;
   // A shorter forecast must not retain days from the previous response.
   for (auto &day : r.daily) day = {};
 
@@ -66,11 +70,10 @@ DeserializationError deserializeOneCall(WiFiClient &json,
   r.timezone        = doc["timezone"]       .as<const char *>();
   r.timezone_offset = doc["timezone_offset"].as<int>();
 
-  JsonObject current = doc["current"];
   r.current.dt         = current["dt"]        .as<int64_t>();
   r.current.sunrise    = current["sunrise"]   .as<int64_t>();
   r.current.sunset     = current["sunset"]    .as<int64_t>();
-  r.current.temp       = current["temp"] | missing;
+  r.current.temp       = temperature;
   r.current.feels_like = current["feels_like"] | missing;
   r.current.pressure   = current["pressure"]  .as<int>();
   r.current.humidity   = current["humidity"] | -1;
@@ -298,11 +301,12 @@ DeserializationError deserializeStoicQuote(WiFiClient &json, stoic_quote_t &quot
   JsonDocument doc;
   DeserializationError error = deserializeJson(doc, json);
   if (error) return error;
-  if (!doc["text"].is<String>() || doc["text"].as<String>().length() == 0)
+  const char *text = doc["text"] | "";
+  if (text[std::strspn(text, " \r\n\t")] == '\0')
     return DeserializationError::InvalidInput;
 
-  quote.text = doc["text"].as<String>();
-  quote.author = doc["author"].as<String>();
+  quote.text = text;
+  quote.author = doc["author"] | "";
   return error;
 }
 

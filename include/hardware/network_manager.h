@@ -10,9 +10,11 @@
 class NetworkManager
 {
 public:
-  wl_status_t connect();
-  void disconnect();
+  bool ensureConnected(bool reconnect = false);
   bool isConnected() const;
   int rssi() const;
   String ipAddress() const;
+
+private:
+  void disconnect();
 };

@@ -14,24 +14,22 @@ ClockService::ClockService()
 {
 }
 
-void ClockService::begin()
+bool ClockService::update(tm &timeInfo, bool wifiConnected)
 {
-  timeClient_.begin();
+  if (wifiConnected)
+  {
+    // update() opens UDP on demand. Closing it preserves the running clock across reconnects.
+    timeClient_.update();
+    timeClient_.end();
+  }
+  return readLocalTime(timeInfo);
 }
 
-bool ClockService::update(tm &timeInfo)
+bool ClockService::readLocalTime(tm &timeInfo) const
 {
-  timeClient_.update();
-
-  if (!timeClient_.isTimeSet())
-  {
-    Serial.println("Failed to update time from NTP. " + timeClient_.getFormattedTime());
-    return false;
-  }
-
+  if (!timeClient_.isTimeSet()) return false;
   const time_t localTime = utcEpochTime() + UTC_IN_SECONDS;
-  gmtime_r(&localTime, &timeInfo);
-  return true;
+  return gmtime_r(&localTime, &timeInfo) != nullptr;
 }
 
 time_t ClockService::utcEpochTime() const

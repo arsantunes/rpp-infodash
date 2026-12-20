@@ -53,15 +53,26 @@ if(BUILD_TESTING)
     if(NOT EXISTS "${ARDUINOJSON_INCLUDE_DIR}/ArduinoJson.h")
         message(FATAL_ERROR "Run pio run to install ArduinoJson, or set ARDUINOJSON_INCLUDE_DIR.")
     endif()
-    add_executable(data_refresh_test ../tests/data_refresh_test.cpp
+    set(DASHBOARD_DATA_SOURCES
         ../src/services/dashboard_data_service.cpp ../src/api/dashboard_api_client.cpp
         ../src/api/api_response.cpp ../src/app/refresh_policy.cpp
         ../src/views/dashboard_presenter.cpp ../src/views/weather_icon_mapper.cpp
         ../src/views/weather_conditions.cpp)
+    add_executable(data_refresh_test ../tests/data_refresh_test.cpp ${DASHBOARD_DATA_SOURCES})
     target_include_directories(data_refresh_test PRIVATE ../tests/data_stubs ../include "${ARDUINOJSON_INCLUDE_DIR}")
     target_compile_features(data_refresh_test PRIVATE cxx_std_17)
     target_compile_definitions(data_refresh_test PRIVATE ARDUINOJSON_ENABLE_ARDUINO_STRING=1)
     add_test(NAME data_refresh COMMAND data_refresh_test)
+
+    add_executable(recovery_test ../tests/recovery_test.cpp ${DASHBOARD_DATA_SOURCES}
+        ../src/app/dashboard_app.cpp ../src/services/clock_service.cpp
+        ../src/hardware/network_manager.cpp ../src/hardware/sensor_manager.cpp)
+    target_include_directories(recovery_test PRIVATE ../tests/recovery_stubs ../tests/clock_stubs
+        ../include ../tests/data_stubs ../tests/sensor_stubs "${ARDUINOJSON_INCLUDE_DIR}")
+    target_compile_features(recovery_test PRIVATE cxx_std_17)
+    target_compile_definitions(recovery_test PRIVATE ARDUINOJSON_ENABLE_ARDUINO_STRING=1
+        PICO_CYW43_SUPPORTED=1 ARDUINO_PICO_MAJOR=4 ARDUINO_PICO_MINOR=3)
+    add_test(NAME recovery COMMAND recovery_test)
 
     add_executable(api_client_test ../tests/api_client_test.cpp
         ../src/api/dashboard_api_client.cpp ../src/api/api_response.cpp)
